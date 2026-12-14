@@ -1,0 +1,2185 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nouran Karam — Automatic Control LAB Simple Reference (MEN301)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Cairo', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', 'Cairo', sans-serif; }
+    .scope-grid {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    @keyframes flowDash {
+      to { stroke-dashoffset: -24; }
+    }
+    .signal-flow {
+      stroke-dasharray: 6 6;
+      animation: flowDash 1s linear infinite;
+    }
+    .lcd-screen {
+      background: linear-gradient(180deg, #9db89f 0%, #87a689 100%);
+      color: #0b1f12;
+      box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0b1120] dark:text-slate-100 min-h-screen transition-colors duration-200 overflow-x-hidden">
+
+  <!-- ==================== STICKY HEADER & GAMIFICATION HUD ==================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/90 dark:bg-[#0b1120]/90 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Custom NK Brand Logo -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('dashboard')">
+        <div id="navLogoContainer" class="w-10 h-10 shrink-0"></div>
+        <div class="leading-tight">
+          <div class="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 dark:text-white">Nouran Karam</div>
+          <div class="text-[11px] font-medium text-cyan-600 dark:text-cyan-400" data-i18n="navSubtitle">Automatic Control LAB Simple Reference • MEN301</div>
+        </div>
+      </div>
+
+      <!-- Right Controls: Gamification HUD + Mode/Lang/Sound/Theme/AI -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs">
+          <span class="font-mono font-bold text-amber-500" id="hudXp">0 XP</span>
+          <span class="text-slate-400">|</span>
+          <span class="font-semibold text-cyan-600 dark:text-cyan-400" id="hudRank">Lab Novice</span>
+          <span class="hidden sm:inline text-slate-400">|</span>
+          <span class="hidden sm:inline font-mono text-emerald-600 dark:text-emerald-400" id="hudBadges">🏆 0/10</span>
+        </div>
+
+        <button id="modeToggleBtn" onclick="toggleExplainMode()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1.5 bg-amber-500/10 border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20" title="Switch Simplified vs Academic Mode">
+          <span id="modeIcon">☕</span>
+          <span id="modeLabel">Simplified</span>
+        </button>
+
+        <button id="langToggleBtn" onclick="toggleLang()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border border-cyan-500/40 bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 hover:bg-cyan-500/20 transition">
+          عربي
+        </button>
+
+        <button id="soundToggleBtn" onclick="toggleSound()" class="p-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:border-emerald-400 transition text-sm" title="Toggle Sound FX">
+          <span id="soundIcon">🔊</span>
+        </button>
+
+        <button onclick="toggleFullscreen()" class="hidden sm:inline-flex p-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:border-purple-400 transition text-sm" title="Presentation Fullscreen">
+          <span>🖥️</span>
+        </button>
+
+        <button id="themeToggleBtn" onclick="toggleTheme()" class="p-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:border-cyan-400 transition text-sm" title="Toggle Theme">
+          <span id="themeIcon">☀️</span>
+        </button>
+
+        <button onclick="toggleAIChat(true)" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 shadow hover:opacity-95 transition flex items-center gap-1">
+          <span>🤖</span>
+          <span class="hidden sm:inline" data-i18n="aiBtn">AI Tutor</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-7xl mx-auto px-3 sm:px-6 pb-2 flex items-center gap-1.5 overflow-x-auto">
+      <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition">🏠 <span data-i18n="tabHome">Dashboard</span></button>
+      <button data-tab="labs" onclick="switchTab('labs')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition">🔬 <span data-i18n="tabLabs">Automatic Control Labs</span></button>
+      <button data-tab="pwm" onclick="switchTab('pwm')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition">🎛️ <span data-i18n="tabPwm">PWM Experiment</span></button>
+      <button data-tab="pid" onclick="switchTab('pid')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition">⚡ <span data-i18n="tabPid">PID Final Project</span></button>
+      <button data-tab="calc" onclick="switchTab('calc')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition">🧮 <span data-i18n="tabCalc">Calculator & IC741</span></button>
+      <button data-tab="qa" onclick="switchTab('qa')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition">🎯 <span data-i18n="tabQa">Q&A & Quiz Arena</span></button>
+      <button data-tab="docs" onclick="switchTab('docs')" class="nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition">📂 <span data-i18n="tabDocs">Documents & Gallery</span></button>
+    </nav>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 font-bold text-xs sm:text-sm shadow-2xl border border-emerald-400/40"></div>
+
+  <!-- ==================== MAIN CONTENT CONTAINER ==================== -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-6 space-y-6">
+
+    <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+    <section id="view-dashboard" class="tab-view space-y-6">
+      <!-- Hero Academic Banner -->
+      <div class="relative overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-gradient-to-br from-slate-900 via-[#0f172a] to-[#0c2438] text-white p-6 sm:p-8 shadow-xl">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-8 space-y-4">
+            <div class="inline-flex flex-wrap items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-semibold">
+              <span>🏛️ Egyptian Russian University (ERU)</span>
+              <span>•</span>
+              <span>Mechatronics & Robotics Dept.</span>
+              <span>•</span>
+              <span class="font-mono text-amber-300">MEN301</span>
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+              Nouran Karam <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-emerald-400">Automatic Control LAB</span> Simple Reference
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base max-w-2xl" data-i18n="heroDesc">
+              Interactive gamified control engineering workbench featuring Closed-Loop Block Diagrams, Pressure (PCT-M3), Temperature (PCT-M4), NE555 PWM Motor Lab, Realistic 7× LM741 Analog PID Final Project, Design Calculators, Q&A Arena, and an AI Tutor.
+            </p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <div class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs">
+                <span class="text-slate-400" data-i18n="lblStudent">Student:</span>
+                <strong class="text-white ms-1">Nouran Karam</strong>
+                <span class="font-mono text-cyan-300 ms-1.5">(ID: 231163)</span>
+              </div>
+              <div class="px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs">
+                <span class="text-slate-400" data-i18n="lblCourse">Course:</span>
+                <strong class="text-emerald-300 ms-1">Automatic Control Systems (MEN301)</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Supervision & Custom Emblem Card -->
+          <div class="lg:col-span-4 rounded-2xl bg-white/5 border border-white/15 p-4 space-y-3 backdrop-blur-sm">
+            <div class="flex items-center gap-3 pb-2 border-b border-white/10">
+              <div id="heroLogoContainer" class="w-12 h-12 shrink-0"></div>
+              <div>
+                <div class="text-xs uppercase tracking-wider text-cyan-300 font-bold" data-i18n="lblSupervision">Under Supervision Of</div>
+                <div class="font-bold text-base text-white">Dr. Youssef Fawzy</div>
+              </div>
+            </div>
+            <div class="space-y-1.5 text-xs">
+              <div class="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2">
+                <span class="text-slate-300" data-i18n="lblLabTA">Lab TA:</span>
+                <span class="font-bold text-emerald-300">Eng. Tasnim</span>
+              </div>
+              <div class="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2">
+                <span class="text-slate-300" data-i18n="lblSecTA">Section TA:</span>
+                <span class="font-bold text-amber-300">Eng. Mohamed Bakr</span>
+              </div>
+              <div class="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2">
+                <span class="text-slate-300" data-i18n="lblTeam">PID Lab Partners:</span>
+                <span class="font-semibold text-cyan-200">Nouran • Haidy • Esraa</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Action Roadmap Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div onclick="switchTab('labs')" class="cursor-pointer group p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-cyan-500/60 transition shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">🔬</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-300">6 Labs</span>
+          </div>
+          <h3 class="font-bold text-lg group-hover:text-cyan-400 transition" data-i18n="cardLabsTitle">Automatic Control Labs</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1" data-i18n="cardLabsDesc">Interactive Closed-Loop Block Diagrams & Open/Closed-Loop Games for Pressure (PCT-M3), Temperature (PCT-M4), PWM, and Op-Amp Labs.</p>
+        </div>
+
+        <div onclick="switchTab('pwm')" class="cursor-pointer group p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-fuchsia-500/60 transition shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">🎛️</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300">NE555 + Motor</span>
+          </div>
+          <h3 class="font-bold text-lg group-hover:text-fuchsia-400 transition" data-i18n="cardPwmTitle">PWM Experiment Lab</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1" data-i18n="cardPwmDesc">Interactive NE555 & Comparator PWM Simulator with Duty Cycle control, spinning DC Motor, LED Dimmer, live dual scope & target lock game.</p>
+        </div>
+
+        <div onclick="switchTab('pid')" class="cursor-pointer group p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-emerald-500/60 transition shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">⚡</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">7× Real LM741</span>
+          </div>
+          <h3 class="font-bold text-lg group-hover:text-emerald-400 transition" data-i18n="cardPidTitle">PID Final Project</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1" data-i18n="cardPidDesc">Full Analog LM741 Circuit Digital Twin with realistic DIP-8 ICs, Virtual Multimeter, Real-Time Tuning Game & Nouran's Real Lab Data.</p>
+        </div>
+
+        <div onclick="switchTab('calc')" class="cursor-pointer group p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-amber-500/60 transition shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">🧮</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-300">ζ, ωn, IC741</span>
+          </div>
+          <h3 class="font-bold text-lg group-hover:text-amber-400 transition" data-i18n="cardCalcTitle">Design Calculator & IC741</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1" data-i18n="cardCalcDesc">Whiteboard PI/PID Solver (ζ=0.5, ωn=2 ⇒ Kp=19, Ki=40, Ti=0.475s), Resistor-to-Gain Calculator & Realistic DIP-8 LM741 Explorer.</p>
+        </div>
+
+        <div onclick="switchTab('qa')" class="cursor-pointer group p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-rose-500/60 transition shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">🎯</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300">16 Q&A + Quiz</span>
+          </div>
+          <h3 class="font-bold text-lg group-hover:text-rose-400 transition" data-i18n="cardQaTitle">Q&A & Quiz Arena</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1" data-i18n="cardQaDesc">Searchable MEN301 Study Q&A Bank with Simplified/Academic modes + Gamified Boss Battle Exam.</p>
+        </div>
+
+        <div onclick="switchTab('docs')" class="cursor-pointer group p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-purple-500/60 transition shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-2xl">📂</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-600 dark:text-purple-300">7 Docs + Viewer</span>
+          </div>
+          <h3 class="font-bold text-lg group-hover:text-purple-400 transition" data-i18n="cardDocsTitle">Documents & Gallery</h3>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1" data-i18n="cardDocsDesc">All Lab Manuals, Final PID Report, Engineering Blueprints Gallery, and Local PDF/Photo Viewer for live presentations.</p>
+        </div>
+      </div>
+
+      <!-- Achievements Progress Grid -->
+      <div class="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827]">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-base flex items-center gap-2"><span>🏆</span> <span data-i18n="achTitle">Lab Achievements & Missions</span></h3>
+          <span class="text-xs font-mono text-emerald-500" id="achProgressText">0 / 10 Unlocked</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5" id="achievementsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: AUTOMATIC CONTROL LABS ==================== -->
+    <section id="view-labs" class="tab-view hidden space-y-6">
+      <!-- Interactive Closed-Loop Block Diagram Explorer -->
+      <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-cyan-600 dark:text-cyan-400" data-i18n="bdTitle">Interactive Closed-Loop Block Diagram Explorer</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400" data-i18n="bdSub">Click any block to inspect its hardware, transfer function, and Simplified/Academic explanation.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="selectBlockSystem('pressure')" id="bdBtn-pressure" class="bd-sys-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition">Pressure (PCT-M3)</button>
+            <button onclick="selectBlockSystem('temperature')" id="bdBtn-temperature" class="bd-sys-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition">Temperature (PCT-M4)</button>
+            <button onclick="selectBlockSystem('pwm')" id="bdBtn-pwm" class="bd-sys-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition">PWM Motor (NE555)</button>
+            <button onclick="selectBlockSystem('opamp')" id="bdBtn-opamp" class="bd-sys-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition">Op-Amp (LM741)</button>
+          </div>
+        </div>
+
+        <!-- SVG Closed-Loop Block Diagram -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-[#070d19] p-4 scope-grid">
+          <svg viewBox="0 0 920 250" class="w-full min-w-[700px] h-auto select-none">
+            <!-- Forward Path Lines -->
+            <line x1="120" y1="90" x2="180" y2="90" stroke="#06b6d4" stroke-width="2.5" class="signal-flow" />
+            <line x1="224" y1="90" x2="290" y2="90" stroke="#f43f5e" stroke-width="2.5" class="signal-flow" />
+            <line x1="420" y1="90" x2="480" y2="90" stroke="#a855f7" stroke-width="2.5" class="signal-flow" />
+            <line x1="600" y1="90" x2="660" y2="90" stroke="#f59e0b" stroke-width="2.5" class="signal-flow" />
+            <line x1="800" y1="90" x2="890" y2="90" stroke="#10b981" stroke-width="2.5" class="signal-flow" />
+            <!-- Disturbance Input -->
+            <line x1="730" y1="18" x2="730" y2="60" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" />
+            <!-- Feedback Loop -->
+            <polyline points="845,90 845,205 560,205" fill="none" stroke="#10b981" stroke-width="2.5" class="signal-flow" />
+            <polyline points="420,205 202,205 202,112" fill="none" stroke="#10b981" stroke-width="2.5" class="signal-flow" />
+
+            <!-- Clickable Blocks -->
+            <g class="cursor-pointer" onclick="inspectBlock('setpoint')">
+              <rect id="blk-setpoint" x="15" y="62" width="105" height="56" rx="10" fill="#111827" stroke="#06b6d4" stroke-width="2" />
+              <text x="67" y="85" fill="#38bdf8" font-size="11" font-weight="bold" text-anchor="middle">Setpoint R(s)</text>
+              <text id="lbl-setpoint" x="67" y="103" fill="#94a3b8" font-size="9" text-anchor="middle">PCT Software</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="inspectBlock('summing')">
+              <circle id="blk-summing" cx="202" cy="90" r="22" fill="#111827" stroke="#f43f5e" stroke-width="2.5" />
+              <text x="202" y="94" fill="#fda4af" font-size="13" font-weight="bold" text-anchor="middle">Σ</text>
+              <text x="172" y="82" fill="#34d399" font-size="13" font-weight="bold">+</text>
+              <text x="188" y="127" fill="#f43f5e" font-size="14" font-weight="bold">−</text>
+              <text x="257" y="80" fill="#fda4af" font-size="10" font-family="JetBrains Mono" text-anchor="middle">e(t)</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="inspectBlock('controller')">
+              <rect id="blk-controller" x="290" y="60" width="130" height="60" rx="10" fill="#111827" stroke="#a855f7" stroke-width="2" />
+              <text x="355" y="84" fill="#d8b4fe" font-size="11" font-weight="bold" text-anchor="middle">Controller Gc(s)</text>
+              <text id="lbl-controller" x="355" y="103" fill="#94a3b8" font-size="9" text-anchor="middle">P / PI / PID</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="inspectBlock('actuator')">
+              <rect id="blk-actuator" x="480" y="60" width="120" height="60" rx="10" fill="#111827" stroke="#f59e0b" stroke-width="2" />
+              <text x="540" y="84" fill="#fcd34d" font-size="11" font-weight="bold" text-anchor="middle">Actuator</text>
+              <text id="lbl-actuator" x="540" y="103" fill="#94a3b8" font-size="9" text-anchor="middle">Pump + Valve</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="inspectBlock('plant')">
+              <rect id="blk-plant" x="660" y="60" width="140" height="60" rx="10" fill="#111827" stroke="#10b981" stroke-width="2" />
+              <text x="730" y="84" fill="#34d399" font-size="11" font-weight="bold" text-anchor="middle">Plant Gp(s)</text>
+              <text id="lbl-plant" x="730" y="103" fill="#94a3b8" font-size="9" text-anchor="middle">Pressure Vessel</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="inspectBlock('disturbance')">
+              <rect id="blk-disturbance" x="666" y="4" width="128" height="24" rx="6" fill="#450a0a" stroke="#ef4444" stroke-width="1.5" />
+              <text id="lbl-dist" x="730" y="20" fill="#fca5a5" font-size="9.5" font-weight="bold" text-anchor="middle">Disturbance D(s)</text>
+            </g>
+
+            <g class="cursor-pointer" onclick="inspectBlock('sensor')">
+              <rect id="blk-sensor" x="420" y="177" width="140" height="56" rx="10" fill="#111827" stroke="#10b981" stroke-width="2" />
+              <text x="490" y="200" fill="#34d399" font-size="11" font-weight="bold" text-anchor="middle">Sensor H(s)</text>
+              <text id="lbl-sensor" x="490" y="218" fill="#94a3b8" font-size="9" text-anchor="middle">Transducer</text>
+            </g>
+
+            <text x="868" y="78" fill="#34d399" font-size="10.5" font-weight="bold" font-family="JetBrains Mono">Y(s)</text>
+          </svg>
+        </div>
+
+        <!-- Block Inspector Output -->
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <div class="md:col-span-4 space-y-1">
+            <div class="text-xs uppercase font-bold text-cyan-500" id="bdInspectTag">CONTROLLER STAGE</div>
+            <div class="font-extrabold text-base" id="bdInspectHw">PCT-M3 Digital PID Controller</div>
+            <div class="font-mono text-xs px-2 py-1 rounded bg-slate-200/70 dark:bg-slate-800 text-amber-600 dark:text-amber-300 inline-block" id="bdInspectEq">Gc(s) = Kp + Ki/s + Kd·s</div>
+          </div>
+          <div class="md:col-span-8 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed" id="bdInspectDesc"></div>
+        </div>
+      </div>
+
+      <!-- Interactive Lab Bench Simulator Game (PCT-M3 Pressure & PCT-M4 Temperature) -->
+      <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400" data-i18n="labGameTitle">PCT-M3 / PCT-M4 Interactive Lab Simulator Game</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400" data-i18n="labGameSub">Compare Manual Open-Loop Control vs Automatic Closed-Loop PID Control live!</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setLabRig('pressure')" id="rigBtn-pressure" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition">💨 Pressure PCT-M3 (24V)</button>
+            <button onclick="setLabRig('temperature')" id="rigBtn-temperature" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition">🌡️ Temp PCT-M4 (12V)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Controls Column -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="flex gap-2">
+              <button onclick="setLabPlayMode('manual')" id="playMode-manual" class="flex-1 py-2 rounded-xl text-xs font-bold border transition">🕹️ Open-Loop Manual</button>
+              <button onclick="setLabPlayMode('auto')" id="playMode-auto" class="flex-1 py-2 rounded-xl text-xs font-bold border transition">🤖 Closed-Loop PID</button>
+            </div>
+
+            <!-- Manual Controls -->
+            <div id="labManualPanel" class="p-4 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between"><span id="lblManualDrive">Pump / Heater Drive</span><span class="font-mono font-bold text-amber-500" id="manualDriveDisp">40%</span></div>
+                <input type="range" id="manualDriveSlider" min="0" max="100" value="40" class="w-full accent-amber-500" />
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <button id="solenoidBtn" onclick="toggleSolenoid()" class="px-3 py-1.5 rounded-lg font-bold border border-rose-500/40 bg-rose-500/10 text-rose-500 hover:bg-rose-500/20 transition">Solenoid Valve: CLOSED</button>
+                <button onclick="startManualChallenge()" class="px-3 py-1.5 rounded-lg font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition">🎮 15s Target Game</button>
+              </div>
+              <div class="text-[11px] font-mono text-cyan-500" id="manualChallengeStatus">Target: Hold output at 1.20 ± 0.12!</div>
+            </div>
+
+            <!-- Auto PID Controls -->
+            <div id="labAutoPanel" class="hidden p-4 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+              <div class="flex items-center justify-between">
+                <span>Setpoint Wave:</span>
+                <select id="labWaveSelect" class="rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2 py-1 text-xs">
+                  <option value="step">Step (1.20)</option>
+                  <option value="square">Square (0.5–1.5)</option>
+                  <option value="sine">Sine (0.5–1.5)</option>
+                </select>
+              </div>
+              <div>
+                <div class="flex justify-between"><span>Proportional Gain (PG / Kp)</span><span class="font-mono font-bold text-cyan-400" id="labKpDisp">25</span></div>
+                <input type="range" id="labKpSlider" min="1" max="100" value="25" class="w-full accent-cyan-500" />
+              </div>
+              <div>
+                <div class="flex justify-between"><span>Integral Gain (I / Ki)</span><span class="font-mono font-bold text-emerald-400" id="labKiDisp">5.0</span></div>
+                <input type="range" id="labKiSlider" min="0" max="50" step="0.5" value="5" class="w-full accent-emerald-500" />
+              </div>
+              <div>
+                <div class="flex justify-between"><span>Derivative Gain (D / Kd)</span><span class="font-mono font-bold text-amber-400" id="labKdDisp">1.0</span></div>
+                <input type="range" id="labKdSlider" min="0" max="20" step="0.5" value="1" class="w-full accent-amber-500" />
+              </div>
+              <button onclick="injectLabDisturbance()" class="w-full py-1.5 rounded-lg font-bold bg-rose-500/15 border border-rose-500/40 text-rose-400 hover:bg-rose-500/25 transition">💨 Inject Disturbance (Valve Leak / Cooling Fan)</button>
+            </div>
+
+            <!-- Live Rig Visual + Readout -->
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800 flex items-center gap-4">
+              <div id="rigVisualBox" class="shrink-0"></div>
+              <div class="grid grid-cols-2 gap-2 flex-1 font-mono text-xs">
+                <div class="p-2 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-[10px] text-slate-400">Setpoint</div>
+                  <div class="font-bold text-cyan-400" id="labSpReadout">1.20</div>
+                </div>
+                <div class="p-2 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-[10px] text-slate-400">Actual Output</div>
+                  <div class="font-bold text-emerald-400" id="labYReadout">0.00</div>
+                </div>
+                <div class="p-2 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-[10px] text-slate-400">Error (e)</div>
+                  <div class="font-bold text-rose-400" id="labErrReadout">1.20</div>
+                </div>
+                <div class="p-2 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-[10px] text-slate-400">Control (u)</div>
+                  <div class="font-bold text-amber-400" id="labUReadout">0.0%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Oscilloscope Column -->
+          <div class="lg:col-span-7 flex flex-col justify-between gap-3">
+            <div class="rounded-xl border border-slate-700 bg-[#070d19] p-2 scope-grid flex-1">
+              <canvas id="labScopeCanvas" class="w-full h-72 block rounded-lg"></canvas>
+              <div class="flex flex-wrap gap-4 px-2 pt-2 text-[11px] font-mono">
+                <span class="text-cyan-400">━━ Setpoint (SP)</span>
+                <span class="text-emerald-400">━━ Measured Output (PV)</span>
+                <span class="text-amber-400">━━ Control Effort (u)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 Lab Experiments Reference Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="fiveLabsGrid"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: PWM EXPERIMENT LAB ==================== -->
+    <section id="view-pwm" class="tab-view hidden space-y-6">
+      <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-fuchsia-600 dark:text-fuchsia-400" data-i18n="pwmTitle">PWM Experiment: Pulse Width Modulation & Real NE555 Lab</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400" data-i18n="pwmSub">Modulate Duty Cycle & Frequency to control DC Motor speed, LED brightness, or Heater power — and inspect the real NE555 DIP-8 IC!</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setPwmMode('ne555')" id="pwmMode-ne555" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition">🔲 NE555 Timer IC</button>
+            <button onclick="setPwmMode('comparator')" id="pwmMode-comparator" class="px-3 py-1.5 rounded-xl text-xs font-bold border transition">🔺 Op-Amp Comparator</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Left Controls -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setPwmLoad('motor')" id="pwmLoad-motor" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition">⚙️ DC Motor</button>
+              <button onclick="setPwmLoad('led')" id="pwmLoad-led" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition">💡 LED Dimmer</button>
+              <button onclick="setPwmLoad('heater')" id="pwmLoad-heater" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border transition">🔥 Heater</button>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800 space-y-3 text-xs">
+              <div>
+                <div class="flex justify-between"><span>Duty Cycle (D)</span><span class="font-mono font-bold text-fuchsia-400" id="pwmDutyDisp">50%</span></div>
+                <input type="range" id="pwmDutySlider" min="5" max="95" step="1" value="50" class="w-full accent-fuchsia-500" />
+              </div>
+              <div>
+                <div class="flex justify-between"><span>PWM Frequency (f)</span><span class="font-mono font-bold text-cyan-400" id="pwmFreqDisp">1000 Hz</span></div>
+                <input type="range" id="pwmFreqSlider" min="100" max="5000" step="100" value="1000" class="w-full accent-cyan-500" />
+              </div>
+              <div>
+                <div class="flex justify-between"><span>Supply Voltage (VCC)</span><span class="font-mono font-bold text-amber-400" id="pwmVccDisp">12.0 V</span></div>
+                <input type="range" id="pwmVccSlider" min="5" max="24" step="1" value="12" class="w-full accent-amber-500" />
+              </div>
+              <div class="pt-1 flex items-center justify-between gap-2">
+                <button onclick="togglePwmAudio()" id="pwmAudioBtn" class="px-3 py-1.5 rounded-lg text-[11px] font-bold border border-cyan-500/40 bg-cyan-500/10 text-cyan-500 hover:bg-cyan-500/20">🔊 Hear PWM Tone: OFF</button>
+                <span class="font-mono text-[11px] text-emerald-400" id="pwmPeriodDisp">T = 1.00 ms</span>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-fuchsia-500/10 border border-fuchsia-500/30 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-fuchsia-400">🎮 <span data-i18n="pwmGameHdr">PWM Target Lock Mission (+50 XP)</span></span>
+                <button onclick="newPwmChallenge()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-fuchsia-500 text-white hover:bg-fuchsia-600">🎲 New Target</button>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300" id="pwmMissionText">Tune Duty Cycle to lock Average Voltage Vavg = 7.20 V (±0.20 V)!</p>
+              <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div id="pwmLockBar" class="h-full bg-gradient-to-r from-fuchsia-500 to-emerald-400 transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Scope & Animated Load -->
+          <div class="lg:col-span-7 space-y-4">
+            <div class="relative rounded-xl border border-slate-700 bg-[#070d19] p-2 scope-grid">
+              <canvas id="pwmScopeCanvas" class="w-full h-56 block rounded-lg"></canvas>
+              <div class="flex flex-wrap items-center gap-4 px-2 pt-2 text-[11px] font-mono">
+                <span class="text-amber-400" id="pwmLegendCarrier">━━ Cap Voltage Vc (1/3–2/3 VCC)</span>
+                <span class="text-fuchsia-400">━━ PWM Output</span>
+                <span class="text-emerald-400">┄┄ Avg DC (Vavg)</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-5 p-3 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800 flex items-center gap-3">
+                <div class="w-20 h-20 shrink-0 flex items-center justify-center" id="pwmLoadVisual"></div>
+                <div>
+                  <div class="text-[11px] text-slate-400 font-semibold" id="pwmLoadTitle">12V DC Motor</div>
+                  <div class="text-xl font-mono font-extrabold text-emerald-500" id="pwmLoadMetric">1500 RPM</div>
+                  <div class="text-[11px] font-mono text-fuchsia-400" id="pwmVavgMetric">Vavg: 6.00 V</div>
+                </div>
+              </div>
+              <div class="sm:col-span-7 grid grid-cols-3 gap-2 text-center font-mono text-xs">
+                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-[10px] text-slate-400">Ton (HIGH)</div>
+                  <div class="font-bold text-fuchsia-400" id="pwmTonDisp">0.50 ms</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-[10px] text-slate-400">Toff (LOW)</div>
+                  <div class="font-bold text-cyan-400" id="pwmToffDisp">0.50 ms</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                  <div class="text-[10px] text-slate-400">Efficiency</div>
+                  <div class="font-bold text-emerald-400">~94%</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Realistic NE555 DIP-8 IC Explorer -->
+      <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <h3 class="font-extrabold text-base mb-2 text-fuchsia-400" data-i18n="ic555Title">Realistic NE555 Timer IC (DIP-8) — Click Any Pin</h3>
+          <svg viewBox="0 0 280 230" class="w-64 h-56 select-none">
+            <defs>
+              <linearGradient id="epoxyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#334155"/><stop offset="50%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+              <linearGradient id="pinMetal" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#e2e8f0"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#64748b"/>
+              </linearGradient>
+            </defs>
+            <rect x="74" y="22" width="132" height="186" rx="8" fill="#020617" opacity="0.6" transform="translate(3,4)" />
+            <rect x="74" y="22" width="132" height="186" rx="8" fill="url(#epoxyGrad)" stroke="#475569" stroke-width="2" />
+            <rect x="82" y="30" width="116" height="170" rx="4" fill="none" stroke="#334155" stroke-width="1" />
+            <path d="M 124 22 A 16 16 0 0 0 156 22" fill="#0b1120" stroke="#475569" stroke-width="1.5" />
+            <circle cx="94" cy="48" r="5" fill="#0b1120" stroke="#64748b" stroke-width="1" />
+            <text x="140" y="106" fill="#f8fafc" font-size="18" font-weight="800" font-family="JetBrains Mono" text-anchor="middle">NE555P</text>
+            <text x="140" y="125" fill="#e879f9" font-size="10" font-family="JetBrains Mono" text-anchor="middle">PWM TIMER IC</text>
+            <text x="140" y="142" fill="#64748b" font-size="8" font-family="JetBrains Mono" text-anchor="middle">MEN301 LAB</text>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspect555Pin(1)"><rect x="28" y="42" width="46" height="18" rx="2" fill="url(#pinMetal)" stroke="#475569" /><text x="51" y="54" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">1 GND</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspect555Pin(2)"><rect x="28" y="84" width="46" height="18" rx="2" fill="url(#pinMetal)" stroke="#475569" /><text x="51" y="96" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">2 TRIG</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspect555Pin(3)"><rect x="28" y="126" width="46" height="18" rx="2" fill="#e879f9" stroke="#f5d0fe" /><text x="51" y="138" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">3 OUT</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspect555Pin(4)"><rect x="28" y="168" width="46" height="18" rx="2" fill="url(#pinMetal)" stroke="#475569" /><text x="51" y="180" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">4 RST</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspect555Pin(8)"><rect x="206" y="42" width="46" height="18" rx="2" fill="#f59e0b" stroke="#fef3c7" /><text x="229" y="54" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">8 VCC</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspect555Pin(7)"><rect x="206" y="84" width="46" height="18" rx="2" fill="url(#pinMetal)" stroke="#475569" /><text x="229" y="96" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">7 DIS</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspect555Pin(6)"><rect x="206" y="126" width="46" height="18" rx="2" fill="url(#pinMetal)" stroke="#475569" /><text x="229" y="138" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">6 THR</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspect555Pin(5)"><rect x="206" y="168" width="46" height="18" rx="2" fill="url(#pinMetal)" stroke="#475569" /><text x="229" y="180" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">5 CV</text></g>
+          </svg>
+        </div>
+        <div class="lg:col-span-7 space-y-4">
+          <div class="p-4 rounded-xl bg-fuchsia-500/10 border border-fuchsia-500/30">
+            <div class="font-bold text-fuchsia-400 text-sm" id="pin555Title">Pin 3 — PWM Output (OUT)</div>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1" id="pin555Desc"></p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 font-mono text-xs text-cyan-300 space-y-1.5">
+            <div class="text-amber-400 font-bold">// Core PWM Equations</div>
+            <div>Duty Cycle: D = (Ton / T) × 100%, &nbsp; T = Ton + Toff = 1 / f</div>
+            <div>Average DC Output: Vavg = (D / 100) × VCC</div>
+            <div>NE555 Astable Freq: f = 1.44 / ((R1 + 2·R2) · C)</div>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300" id="pwmExplainPara"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: PID FINAL PROJECT ==================== -->
+    <section id="view-pid" class="tab-view hidden space-y-6">
+      <!-- Realistic 7× LM741 Interactive Schematic + Virtual Multimeter -->
+      <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-extrabold text-emerald-600 dark:text-emerald-400" data-i18n="pidTitle">PID Final Project: 7× Realistic LM741 Digital Twin</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400" data-i18n="pidSub">Click any glowing test point (Vref, e, UP, UI, UD, u, Vfb) to probe live voltages on the Virtual Multimeter!</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="toggleIBtn" onclick="toggleBranch('I')" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-500 bg-emerald-500/20 text-emerald-400 transition">🔌 I-Branch: CONNECTED</button>
+            <button id="toggleDBtn" onclick="toggleBranch('D')" class="px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-500 bg-amber-500/20 text-amber-400 transition">🔌 D-Branch: CONNECTED</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- Interactive SVG Schematic with Realistic DIP-8 LM741 ICs -->
+          <div class="lg:col-span-9 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-[#070d19] p-3 scope-grid">
+            <svg id="pidCircuitSvg" viewBox="0 0 980 410" class="w-full min-w-[760px] h-auto select-none">
+              <defs>
+                <linearGradient id="icBodyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#334155"/><stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Power Supply Badge -->
+              <rect x="765" y="8" width="205" height="58" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5" />
+              <text x="867" y="27" fill="#fcd34d" font-size="10" font-weight="bold" text-anchor="middle">DUAL BATTERY SUPPLY</text>
+              <text x="867" y="43" fill="#34d399" font-size="10" font-family="JetBrains Mono" text-anchor="middle">+11.82V (Pin 7) | -8.89V (Pin 4)</text>
+              <text x="867" y="57" fill="#94a3b8" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Common Ground (GND)</text>
+
+              <!-- IC 1: Input Buffer -->
+              <g>
+                <rect x="14" y="148" width="90" height="62" rx="5" fill="url(#icBodyGrad)" stroke="#06b6d4" stroke-width="1.8" />
+                <path d="M 14 173 A 6 6 0 0 1 14 185" fill="#070d19" stroke="#06b6d4" stroke-width="1.2" />
+                <circle cx="24" cy="158" r="2.2" fill="#94a3b8" />
+                <rect x="24" y="141" width="8" height="7" fill="#cbd5e1"/><rect x="44" y="141" width="8" height="7" fill="#f59e0b"/><rect x="64" y="141" width="8" height="7" fill="#a855f7"/><rect x="84" y="141" width="8" height="7" fill="#cbd5e1"/>
+                <rect x="24" y="210" width="8" height="7" fill="#cbd5e1"/><rect x="44" y="210" width="8" height="7" fill="#f43f5e"/><rect x="64" y="210" width="8" height="7" fill="#10b981"/><rect x="84" y="210" width="8" height="7" fill="#3b82f6"/>
+                <text x="59" y="172" fill="#f8fafc" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">LM741 • IC1</text>
+                <text x="59" y="186" fill="#38bdf8" font-size="9" text-anchor="middle">Input Buffer</text>
+                <text x="59" y="200" fill="#94a3b8" font-size="8" font-family="JetBrains Mono" text-anchor="middle">10kΩ Pot</text>
+              </g>
+
+              <!-- IC 2: Subtractor -->
+              <g>
+                <rect x="148" y="144" width="104" height="70" rx="5" fill="url(#icBodyGrad)" stroke="#f43f5e" stroke-width="1.8" />
+                <path d="M 148 173 A 6 6 0 0 1 148 185" fill="#070d19" stroke="#f43f5e" stroke-width="1.2" />
+                <circle cx="158" cy="154" r="2.2" fill="#94a3b8" />
+                <rect x="160" y="137" width="8" height="7" fill="#cbd5e1"/><rect x="184" y="137" width="8" height="7" fill="#f59e0b"/><rect x="208" y="137" width="8" height="7" fill="#a855f7"/><rect x="232" y="137" width="8" height="7" fill="#cbd5e1"/>
+                <rect x="160" y="214" width="8" height="7" fill="#cbd5e1"/><rect x="184" y="214" width="8" height="7" fill="#f43f5e"/><rect x="208" y="214" width="8" height="7" fill="#10b981"/><rect x="232" y="214" width="8" height="7" fill="#3b82f6"/>
+                <text x="200" y="168" fill="#f8fafc" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">LM741 • IC2</text>
+                <text x="200" y="183" fill="#fda4af" font-size="9" text-anchor="middle">Subtractor</text>
+                <text x="200" y="198" fill="#f43f5e" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">4×10kΩ | e=Vref-Vfb</text>
+              </g>
+
+              <!-- IC 3: Proportional -->
+              <g>
+                <rect x="322" y="34" width="136" height="66" rx="5" fill="url(#icBodyGrad)" stroke="#06b6d4" stroke-width="1.8" />
+                <path d="M 322 61 A 6 6 0 0 1 322 73" fill="#070d19" stroke="#06b6d4" stroke-width="1.2" />
+                <circle cx="332" cy="44" r="2.2" fill="#94a3b8" />
+                <rect x="342" y="27" width="8" height="7" fill="#cbd5e1"/><rect x="372" y="27" width="8" height="7" fill="#f59e0b"/><rect x="402" y="27" width="8" height="7" fill="#a855f7"/><rect x="432" y="27" width="8" height="7" fill="#cbd5e1"/>
+                <rect x="342" y="100" width="8" height="7" fill="#cbd5e1"/><rect x="372" y="100" width="8" height="7" fill="#f43f5e"/><rect x="402" y="100" width="8" height="7" fill="#10b981"/><rect x="432" y="100" width="8" height="7" fill="#3b82f6"/>
+                <text x="390" y="57" fill="#f8fafc" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">LM741 • IC3 (P)</text>
+                <text x="390" y="72" fill="#38bdf8" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Rin=10kΩ, Rf=var</text>
+                <text x="390" y="88" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">Pin 6: UP = -Kp·e</text>
+              </g>
+
+              <!-- IC 4: Integral -->
+              <g id="svgIC4Box">
+                <rect x="322" y="146" width="136" height="66" rx="5" fill="url(#icBodyGrad)" stroke="#10b981" stroke-width="1.8" />
+                <path d="M 322 173 A 6 6 0 0 1 322 185" fill="#070d19" stroke="#10b981" stroke-width="1.2" />
+                <circle cx="332" cy="156" r="2.2" fill="#94a3b8" />
+                <rect x="342" y="139" width="8" height="7" fill="#cbd5e1"/><rect x="372" y="139" width="8" height="7" fill="#f59e0b"/><rect x="402" y="139" width="8" height="7" fill="#a855f7"/><rect x="432" y="139" width="8" height="7" fill="#cbd5e1"/>
+                <rect x="342" y="212" width="8" height="7" fill="#cbd5e1"/><rect x="372" y="212" width="8" height="7" fill="#f43f5e"/><rect x="402" y="212" width="8" height="7" fill="#10b981"/><rect x="432" y="212" width="8" height="7" fill="#3b82f6"/>
+                <text x="390" y="169" fill="#f8fafc" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">LM741 • IC4 (I)</text>
+                <text x="390" y="184" fill="#34d399" font-size="9" font-family="JetBrains Mono" text-anchor="middle">RI=100kΩ, CI=10µF</text>
+                <text x="390" y="200" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">Pin 6: UI = -Ki∫e dt</text>
+              </g>
+
+              <!-- IC 7: Derivative -->
+              <g id="svgIC7Box">
+                <rect x="322" y="256" width="136" height="66" rx="5" fill="url(#icBodyGrad)" stroke="#f59e0b" stroke-width="1.8" />
+                <path d="M 322 283 A 6 6 0 0 1 322 295" fill="#070d19" stroke="#f59e0b" stroke-width="1.2" />
+                <circle cx="332" cy="266" r="2.2" fill="#94a3b8" />
+                <rect x="342" y="249" width="8" height="7" fill="#cbd5e1"/><rect x="372" y="249" width="8" height="7" fill="#f59e0b"/><rect x="402" y="249" width="8" height="7" fill="#a855f7"/><rect x="432" y="249" width="8" height="7" fill="#cbd5e1"/>
+                <rect x="342" y="322" width="8" height="7" fill="#cbd5e1"/><rect x="372" y="322" width="8" height="7" fill="#f43f5e"/><rect x="402" y="322" width="8" height="7" fill="#10b981"/><rect x="432" y="322" width="8" height="7" fill="#3b82f6"/>
+                <text x="390" y="279" fill="#f8fafc" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">LM741 • IC7 (D)</text>
+                <text x="390" y="294" fill="#fcd34d" font-size="9" font-family="JetBrains Mono" text-anchor="middle">RD=100kΩ, CD=1µF</text>
+                <text x="390" y="310" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">Pin 6: UD = -Kd·de/dt</text>
+              </g>
+
+              <!-- IC 5: Summing -->
+              <g>
+                <rect x="526" y="144" width="122" height="70" rx="5" fill="url(#icBodyGrad)" stroke="#a855f7" stroke-width="1.8" />
+                <path d="M 526 173 A 6 6 0 0 1 526 185" fill="#070d19" stroke="#a855f7" stroke-width="1.2" />
+                <circle cx="536" cy="154" r="2.2" fill="#94a3b8" />
+                <rect x="542" y="137" width="8" height="7" fill="#cbd5e1"/><rect x="568" y="137" width="8" height="7" fill="#f59e0b"/><rect x="594" y="137" width="8" height="7" fill="#a855f7"/><rect x="620" y="137" width="8" height="7" fill="#cbd5e1"/>
+                <rect x="542" y="214" width="8" height="7" fill="#cbd5e1"/><rect x="568" y="214" width="8" height="7" fill="#f43f5e"/><rect x="594" y="214" width="8" height="7" fill="#10b981"/><rect x="620" y="214" width="8" height="7" fill="#3b82f6"/>
+                <text x="587" y="168" fill="#f8fafc" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">LM741 • IC5</text>
+                <text x="587" y="183" fill="#d8b4fe" font-size="9" text-anchor="middle">Summing (4×10kΩ)</text>
+                <text x="587" y="199" fill="#c084fc" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">u = -(UP+UI+UD)</text>
+              </g>
+
+              <!-- RC Plant -->
+              <rect x="698" y="146" width="116" height="66" rx="8" fill="#111827" stroke="#10b981" stroke-width="1.8" stroke-dasharray="4 2" />
+              <text x="756" y="168" fill="#f8fafc" font-size="10.5" font-weight="bold" text-anchor="middle">RC Plant</text>
+              <text x="756" y="184" fill="#34d399" font-size="9" font-family="JetBrains Mono" text-anchor="middle">100kΩ + 100µF</text>
+              <text x="756" y="200" fill="#94a3b8" font-size="9" font-family="JetBrains Mono" text-anchor="middle">Gp = 1/(10s+1)</text>
+
+              <!-- IC 6: Feedback Buffer -->
+              <g>
+                <rect x="858" y="148" width="96" height="62" rx="5" fill="url(#icBodyGrad)" stroke="#10b981" stroke-width="1.8" />
+                <path d="M 858 173 A 6 6 0 0 1 858 185" fill="#070d19" stroke="#10b981" stroke-width="1.2" />
+                <circle cx="868" cy="158" r="2.2" fill="#94a3b8" />
+                <rect x="870" y="141" width="8" height="7" fill="#cbd5e1"/><rect x="892" y="141" width="8" height="7" fill="#f59e0b"/><rect x="914" y="141" width="8" height="7" fill="#a855f7"/><rect x="936" y="141" width="8" height="7" fill="#cbd5e1"/>
+                <rect x="870" y="210" width="8" height="7" fill="#cbd5e1"/><rect x="892" y="210" width="8" height="7" fill="#f43f5e"/><rect x="914" y="210" width="8" height="7" fill="#10b981"/><rect x="936" y="210" width="8" height="7" fill="#3b82f6"/>
+                <text x="906" y="172" fill="#f8fafc" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">LM741 • IC6</text>
+                <text x="906" y="186" fill="#34d399" font-size="9" text-anchor="middle">FB Buffer</text>
+                <text x="906" y="200" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">Vfb = Vout</text>
+              </g>
+
+              <text x="14" y="396" fill="#94a3b8" font-size="9" font-family="JetBrains Mono">DIP-8 Pins: ■ Amber=Pin7(+V)  ■ Purple=Pin6(Out)  ■ Rose=Pin2(-)  ■ Green=Pin3(+)  ■ Blue=Pin4(-V)</text>
+
+              <!-- Wiring -->
+              <line x1="104" y1="179" x2="148" y2="179" stroke="#06b6d4" stroke-width="2" />
+              <line x1="252" y1="179" x2="322" y2="179" stroke="#f43f5e" stroke-width="2" />
+              <polyline points="286,179 286,67 322,67" fill="none" stroke="#f43f5e" stroke-width="2" />
+              <polyline points="286,179 286,289 322,289" fill="none" stroke="#f43f5e" stroke-width="2" />
+              <polyline points="458,67 494,67 494,164 526,164" fill="none" stroke="#06b6d4" stroke-width="2" />
+              <line id="svgIBranchWire" x1="458" y1="179" x2="526" y2="179" stroke="#10b981" stroke-width="2.5" />
+              <polyline id="svgDBranchWire" points="458,289 494,289 494,194 526,194" fill="none" stroke="#f59e0b" stroke-width="2" />
+              <line x1="648" y1="179" x2="698" y2="179" stroke="#a855f7" stroke-width="2" />
+              <line x1="814" y1="179" x2="858" y2="179" stroke="#10b981" stroke-width="2" />
+              <polyline points="906,217 906,365 200,365 200,221" fill="none" stroke="#10b981" stroke-width="2" class="signal-flow" />
+
+              <!-- Clickable Test Points -->
+              <g class="cursor-pointer" onclick="probeNode('Vref')">
+                <circle id="tp-Vref" cx="126" cy="179" r="9" fill="#0284c7" stroke="#e0f2fe" stroke-width="2" />
+                <text x="126" y="162" fill="#38bdf8" font-size="10" font-weight="bold" text-anchor="middle">Vref</text>
+              </g>
+              <g class="cursor-pointer" onclick="probeNode('e')">
+                <circle id="tp-e" cx="286" cy="179" r="9" fill="#e11d48" stroke="#ffe4e6" stroke-width="2" />
+                <text x="272" y="164" fill="#fda4af" font-size="10" font-weight="bold" text-anchor="middle">e</text>
+              </g>
+              <g class="cursor-pointer" onclick="probeNode('UP')">
+                <circle id="tp-UP" cx="490" cy="67" r="9" fill="#0284c7" stroke="#e0f2fe" stroke-width="2" />
+                <text x="490" y="51" fill="#38bdf8" font-size="10" font-weight="bold" text-anchor="middle">UP</text>
+              </g>
+              <g class="cursor-pointer" onclick="probeNode('UI')">
+                <circle id="tp-UI" cx="490" cy="179" r="9" fill="#059669" stroke="#d1fae5" stroke-width="2" />
+                <text x="477" y="164" fill="#34d399" font-size="10" font-weight="bold" text-anchor="middle">UI</text>
+              </g>
+              <g class="cursor-pointer" onclick="probeNode('UD')">
+                <circle id="tp-UD" cx="490" cy="289" r="9" fill="#d97706" stroke="#fef3c7" stroke-width="2" />
+                <text x="490" y="312" fill="#fcd34d" font-size="10" font-weight="bold" text-anchor="middle">UD</text>
+              </g>
+              <g class="cursor-pointer" onclick="probeNode('u')">
+                <circle id="tp-u" cx="673" cy="179" r="9" fill="#9333ea" stroke="#f3e8ff" stroke-width="2" />
+                <text x="673" y="162" fill="#d8b4fe" font-size="10" font-weight="bold" text-anchor="middle">u</text>
+              </g>
+              <g class="cursor-pointer" onclick="probeNode('Vfb')">
+                <circle id="tp-Vfb" cx="906" cy="365" r="9" fill="#059669" stroke="#d1fae5" stroke-width="2" />
+                <text x="906" y="386" fill="#34d399" font-size="10" font-weight="bold" text-anchor="middle">Vfb</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Virtual Digital Multimeter (DMM) -->
+          <div class="lg:col-span-3 rounded-2xl bg-amber-500 p-3.5 border-4 border-slate-800 shadow-xl text-slate-900 space-y-3">
+            <div class="flex items-center justify-between text-[11px] font-extrabold uppercase tracking-wider">
+              <span>📟 VIRTUAL DMM</span>
+              <span class="px-1.5 py-0.5 rounded bg-slate-900 text-amber-400 font-mono">20V DC</span>
+            </div>
+            <div class="lcd-screen rounded-xl p-3 font-mono text-right border-2 border-slate-700">
+              <div class="text-[10px] font-bold flex justify-between opacity-75">
+                <span id="dmmNodeLabel">NODE: Vfb</span>
+                <span>AUTO</span>
+              </div>
+              <div class="text-3xl font-extrabold tracking-tight" id="dmmValue">4.84 V</div>
+            </div>
+            <div class="text-[11px] font-semibold bg-black/10 rounded-lg p-2 leading-snug" id="dmmPinNote">
+              Red Probe → IC 6 Pin 6 | Black Probe → Common GND
+            </div>
+            <div class="grid grid-cols-4 gap-1 text-[10px] font-mono font-bold">
+              <button onclick="probeNode('Vref')" class="py-1 rounded bg-slate-900 text-cyan-300 hover:bg-slate-800">Vref</button>
+              <button onclick="probeNode('e')" class="py-1 rounded bg-slate-900 text-rose-300 hover:bg-slate-800">e</button>
+              <button onclick="probeNode('UP')" class="py-1 rounded bg-slate-900 text-sky-300 hover:bg-slate-800">UP</button>
+              <button onclick="probeNode('UI')" class="py-1 rounded bg-slate-900 text-emerald-300 hover:bg-slate-800">UI</button>
+              <button onclick="probeNode('UD')" class="py-1 rounded bg-slate-900 text-amber-300 hover:bg-slate-800">UD</button>
+              <button onclick="probeNode('u')" class="py-1 rounded bg-slate-900 text-purple-300 hover:bg-slate-800">u</button>
+              <button onclick="probeNode('Vfb')" class="col-span-2 py-1 rounded bg-slate-900 text-emerald-300 hover:bg-slate-800">Vfb</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PID Live Tuning Simulator & Missions -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base text-cyan-500" data-i18n="pidTuneTitle">Analog Potentiometer Controls</h3>
+            <button onclick="resetPidSim()" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 hover:border-cyan-400">↺ Reset</button>
+          </div>
+          <div class="space-y-3 text-xs">
+            <div>
+              <div class="flex justify-between"><span>Reference Input (Vref)</span><span class="font-mono font-bold text-cyan-400" id="pidVrefDisp">4.84 V</span></div>
+              <input type="range" id="pidVrefSlider" min="0.5" max="8.0" step="0.01" value="4.84" class="w-full accent-cyan-500" />
+            </div>
+            <div>
+              <div class="flex justify-between"><span>P-Gain (Kp = Rf / 10kΩ)</span><span class="font-mono font-bold text-sky-400" id="pidKpDisp">10.0 (Rf=100kΩ)</span></div>
+              <input type="range" id="pidKpSlider" min="0.5" max="25" step="0.1" value="10" class="w-full accent-sky-500" />
+            </div>
+            <div>
+              <div class="flex justify-between"><span>I-Gain (Ki = 1 / RI·CI)</span><span class="font-mono font-bold text-emerald-400" id="pidKiDisp">1.0 s⁻¹</span></div>
+              <input type="range" id="pidKiSlider" min="0" max="45" step="0.5" value="1" class="w-full accent-emerald-500" />
+            </div>
+            <div>
+              <div class="flex justify-between"><span>D-Gain (Kd = RD·CD)</span><span class="font-mono font-bold text-amber-400" id="pidKdDisp">0.10 s</span></div>
+              <input type="range" id="pidKdSlider" min="0" max="2.0" step="0.05" value="0.1" class="w-full accent-amber-500" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 pt-1 text-[11px]">
+            <button onclick="applyPidPreset('nouran')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 font-bold">⭐ Nouran Lab (10, 1, 0.1)</button>
+            <button onclick="applyPidPreset('whiteboard')" class="px-2.5 py-1.5 rounded-lg bg-purple-500/15 border border-purple-500/40 text-purple-400 font-bold">📋 Whiteboard (Kp=19, Ki=40)</button>
+            <button onclick="applyPidPreset('tau3')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-400 font-bold">⏱️ Op-Amp τ=3s (Kp=2.33)</button>
+            <button onclick="injectPidKick()" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-400 font-bold">⚡ Load Kick</button>
+          </div>
+
+          <!-- Missions List -->
+          <div class="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-1.5" id="pidMissionsList"></div>
+        </div>
+
+        <div class="lg:col-span-7 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] flex flex-col justify-between gap-3">
+          <div class="rounded-xl border border-slate-700 bg-[#070d19] p-2 scope-grid flex-1">
+            <canvas id="pidScopeCanvas" class="w-full h-72 block rounded-lg"></canvas>
+            <div class="flex flex-wrap gap-4 px-2 pt-2 text-[11px] font-mono">
+              <span class="text-cyan-400">━━ Vref</span>
+              <span class="text-emerald-400">━━ Vfb (Plant Output)</span>
+              <span class="text-purple-400">━━ u (Summing Output)</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center font-mono text-xs">
+            <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800"><div class="text-[10px] text-slate-400">Vfb</div><div class="font-bold text-emerald-400" id="pidStatVfb">0.00 V</div></div>
+            <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800"><div class="text-[10px] text-slate-400">Error (e)</div><div class="font-bold text-rose-400" id="pidStatErr">0.00 V</div></div>
+            <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800"><div class="text-[10px] text-slate-400">UP / UI</div><div class="font-bold text-cyan-400" id="pidStatUpUi">0 / 0</div></div>
+            <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800"><div class="text-[10px] text-slate-400">Summing (u)</div><div class="font-bold text-purple-400" id="pidStatU">0.00 V</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nouran's Real Hardware Experimental Data Panel -->
+      <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-lg font-extrabold text-cyan-600 dark:text-cyan-400" data-i18n="realDataTitle">Nouran's Real Hardware Experimental Data</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="realDataSub">Recorded on breadboard with 7× LM741 Op-Amps. Click "Sim" on any trial to load it into the simulator!</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-mono px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">Tracking Accuracy: 99.4% – 100%</span>
+            <button onclick="exportLabCSV()" class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-500 border border-cyan-500/40 hover:bg-cyan-500/25 transition">📥 Export CSV</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- PD Table -->
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <div class="px-3 py-2 bg-cyan-500/10 font-bold text-xs text-cyan-500">1. PD Controller (I-Branch Disconnected)</div>
+            <table class="w-full text-xs font-mono text-center">
+              <thead class="bg-slate-100 dark:bg-slate-800/80 text-slate-500">
+                <tr><th class="p-2">#</th><th>Vref</th><th>Vfb</th><th>e</th><th>UP</th><th>u</th><th>Action</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tr><td class="p-2">1</td><td>2.66V</td><td class="text-emerald-400">2.67V</td><td>0V</td><td>-2.65V</td><td>2.68V</td><td><button onclick="loadTrial(2.66,false)" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 font-bold">Sim</button></td></tr>
+                <tr><td class="p-2">2</td><td>3.77V</td><td class="text-emerald-400">3.78V</td><td>0V</td><td>-3.73V</td><td>3.79V</td><td><button onclick="loadTrial(3.77,false)" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 font-bold">Sim</button></td></tr>
+                <tr><td class="p-2">3</td><td>5.41V</td><td class="text-emerald-400">5.42V</td><td>0V</td><td>-5.40V</td><td>5.43V</td><td><button onclick="loadTrial(5.41,false)" class="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 font-bold">Sim</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- PID Table -->
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+            <div class="px-3 py-2 bg-emerald-500/10 font-bold text-xs text-emerald-500">2. Full PID Controller (All Branches Connected)</div>
+            <table class="w-full text-xs font-mono text-center">
+              <thead class="bg-slate-100 dark:bg-slate-800/80 text-slate-500">
+                <tr><th class="p-2">#</th><th>Vref</th><th>Vfb</th><th>e</th><th>UP</th><th>UI</th><th>UD</th><th>u</th><th>Action</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tr><td class="p-2">1</td><td>5.23V</td><td class="text-emerald-400">5.20V</td><td>0.03V</td><td>-5.60V</td><td>+0.50V</td><td>0V</td><td>5.21V</td><td><button onclick="loadTrial(5.23,true)" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">Sim</button></td></tr>
+                <tr><td class="p-2">2</td><td>3.46V</td><td class="text-emerald-400">3.47V</td><td>0V</td><td>-2.70V</td><td class="text-emerald-400">-0.62V</td><td>0V</td><td>3.46V</td><td><button onclick="loadTrial(3.46,true)" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">Sim</button></td></tr>
+                <tr><td class="p-2">3</td><td>4.84V</td><td class="text-emerald-400">4.84V</td><td>0V</td><td>-4.03V</td><td class="text-emerald-400">-0.74V</td><td>0V</td><td>4.82V</td><td><button onclick="loadTrial(4.84,true)" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">Sim</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage-by-Stage Mathematical Proofs -->
+      <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-4">
+        <h3 class="text-lg font-extrabold text-purple-500" data-i18n="proofsTitle">Stage-by-Stage Hardware Equations & Whiteboard Proofs</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3" id="proofsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: DESIGN CALCULATOR & IC741 ==================== -->
+    <section id="view-calc" class="tab-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Whiteboard PI Closed-Loop Solver -->
+        <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-4">
+          <h2 class="text-lg font-extrabold text-cyan-500">📋 Whiteboard PI Design Solver</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Plant: Gp(s) = 1 / (τs + 1) &nbsp;|&nbsp; Controller: Gc(s) = Kp (1 + 1/(Ti·s))</p>
+          <div class="grid grid-cols-3 gap-3 text-xs">
+            <div><label class="block text-slate-400 mb-1">Plant τ (s)</label><input id="calcTau" type="number" step="0.5" value="10" oninput="runDesignCalc()" class="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold" /></div>
+            <div><label class="block text-slate-400 mb-1">Damping ζ</label><input id="calcZeta" type="number" step="0.1" value="0.5" oninput="runDesignCalc()" class="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold" /></div>
+            <div><label class="block text-slate-400 mb-1">Nat. Freq ωn</label><input id="calcWn" type="number" step="0.1" value="2" oninput="runDesignCalc()" class="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold" /></div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 font-mono text-xs text-emerald-300 space-y-2" id="designCalcOut"></div>
+        </div>
+
+        <!-- Op-Amp Component-to-Gain Calculator -->
+        <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-4">
+          <h2 class="text-lg font-extrabold text-emerald-500">🎛️ Op-Amp Component-to-Gain Calculator</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+            <div><label class="block text-slate-400 mb-1">Rin (kΩ)</label><input id="cRin" type="number" value="10" oninput="runCompCalc()" class="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold" /></div>
+            <div><label class="block text-slate-400 mb-1">Rf (kΩ)</label><input id="cRf" type="number" value="100" oninput="runCompCalc()" class="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold" /></div>
+            <div><label class="block text-slate-400 mb-1">RI (kΩ)</label><input id="cRI" type="number" value="100" oninput="runCompCalc()" class="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold" /></div>
+            <div><label class="block text-slate-400 mb-1">CI (µF)</label><input id="cCI" type="number" value="10" oninput="runCompCalc()" class="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold" /></div>
+            <div><label class="block text-slate-400 mb-1">RD (kΩ)</label><input id="cRD" type="number" value="100" oninput="runCompCalc()" class="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold" /></div>
+            <div><label class="block text-slate-400 mb-1">CD (µF)</label><input id="cCD" type="number" value="1" oninput="runCompCalc()" class="w-full px-2.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 font-mono font-bold" /></div>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-900 border border-slate-700 font-mono text-xs text-cyan-300 space-y-2" id="compCalcOut"></div>
+        </div>
+      </div>
+
+      <!-- Realistic LM741 DIP-8 Pinout Explorer & Safety Rules -->
+      <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-5 flex flex-col items-center">
+          <h3 class="font-extrabold text-base mb-3 text-amber-500" data-i18n="ic741Title">Interactive LM741 DIP-8 Pinout Explorer</h3>
+          <svg viewBox="0 0 280 230" class="w-64 h-56 select-none">
+            <defs>
+              <linearGradient id="lm741Epoxy" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#334155"/><stop offset="50%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/>
+              </linearGradient>
+              <linearGradient id="lm741Lead" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#e2e8f0"/><stop offset="50%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#64748b"/>
+              </linearGradient>
+            </defs>
+            <rect x="74" y="22" width="132" height="186" rx="8" fill="#020617" opacity="0.6" transform="translate(3,4)" />
+            <rect x="74" y="22" width="132" height="186" rx="8" fill="url(#lm741Epoxy)" stroke="#475569" stroke-width="2" />
+            <rect x="82" y="30" width="116" height="170" rx="4" fill="none" stroke="#334155" stroke-width="1" />
+            <path d="M 124 22 A 16 16 0 0 0 156 22" fill="#0b1120" stroke="#475569" stroke-width="1.5" />
+            <circle cx="94" cy="48" r="5" fill="#0b1120" stroke="#64748b" stroke-width="1" />
+            <text x="140" y="106" fill="#f8fafc" font-size="18" font-weight="800" font-family="JetBrains Mono" text-anchor="middle">LM741CN</text>
+            <text x="140" y="126" fill="#38bdf8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">DIP-8 OP-AMP</text>
+            <text x="140" y="143" fill="#64748b" font-size="8" font-family="JetBrains Mono" text-anchor="middle">±12V DUAL SUPPLY</text>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspectPin(1)"><rect x="28" y="42" width="46" height="18" rx="2" fill="url(#lm741Lead)" stroke="#475569" /><text x="51" y="54" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">1 NULL</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspectPin(2)"><rect x="28" y="84" width="46" height="18" rx="2" fill="#f43f5e" stroke="#ffe4e6" /><text x="51" y="96" fill="#fff" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">2 IN-</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspectPin(3)"><rect x="28" y="126" width="46" height="18" rx="2" fill="#10b981" stroke="#d1fae5" /><text x="51" y="138" fill="#fff" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">3 IN+</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspectPin(4)"><rect x="28" y="168" width="46" height="18" rx="2" fill="#2563eb" stroke="#dbeafe" /><text x="51" y="180" fill="#fff" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">4 -VEE</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspectPin(8)"><rect x="206" y="42" width="46" height="18" rx="2" fill="url(#lm741Lead)" stroke="#475569" /><text x="229" y="54" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">8 NC</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspectPin(7)"><rect x="206" y="84" width="46" height="18" rx="2" fill="#f59e0b" stroke="#fef3c7" /><text x="229" y="96" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">7 +VCC</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspectPin(6)"><rect x="206" y="126" width="46" height="18" rx="2" fill="#a855f7" stroke="#f3e8ff" /><text x="229" y="138" fill="#fff" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">6 OUT</text></g>
+            <g class="cursor-pointer hover:opacity-80" onclick="inspectPin(5)"><rect x="206" y="168" width="46" height="18" rx="2" fill="url(#lm741Lead)" stroke="#475569" /><text x="229" y="180" fill="#0f172a" font-size="10" font-weight="bold" font-family="JetBrains Mono" text-anchor="middle">5 NULL</text></g>
+          </svg>
+        </div>
+        <div class="lg:col-span-7 space-y-4">
+          <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
+            <div class="font-bold text-amber-500 text-sm" id="pin741Title">Pin 6 — Output (OUT)</div>
+            <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1" id="pin741Desc"></p>
+          </div>
+          <div class="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs space-y-1.5">
+            <div class="font-extrabold text-rose-500">⚠️ Breadboard Safety Checklist (MEN301 Op-Amp Sheet)</div>
+            <p class="text-slate-700 dark:text-slate-300">1. Never reverse supply polarity: <strong>Pin 7 = +12V</strong> and <strong>Pin 4 = -12V</strong> on ALL LM741 ICs.</p>
+            <p class="text-slate-700 dark:text-slate-300">2. Tie all grounds (battery center-tap, Vref pot, op-amp stages, RC plant) to one unified <strong>Common GND</strong> rail.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: Q&A & QUIZ ARENA ==================== -->
+    <section id="view-qa" class="tab-view hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Searchable Q&A Bank -->
+        <div class="lg:col-span-7 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 class="text-lg font-extrabold text-cyan-500" data-i18n="qaBankTitle">MEN301 Study Q&A Bank (16 Questions)</h2>
+            <input id="qaSearchInput" oninput="renderQA()" placeholder="Search..." class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs" />
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button onclick="setQaFilter('all')" class="qa-flt-btn px-2.5 py-1 rounded-lg border font-semibold" data-flt="all">All</button>
+            <button onclick="setQaFilter('pressure')" class="qa-flt-btn px-2.5 py-1 rounded-lg border font-semibold" data-flt="pressure">Pressure</button>
+            <button onclick="setQaFilter('temp')" class="qa-flt-btn px-2.5 py-1 rounded-lg border font-semibold" data-flt="temp">Temperature</button>
+            <button onclick="setQaFilter('pwm')" class="qa-flt-btn px-2.5 py-1 rounded-lg border font-semibold" data-flt="pwm">PWM / 555</button>
+            <button onclick="setQaFilter('opamp')" class="qa-flt-btn px-2.5 py-1 rounded-lg border font-semibold" data-flt="opamp">Op-Amp</button>
+            <button onclick="setQaFilter('pid')" class="qa-flt-btn px-2.5 py-1 rounded-lg border font-semibold" data-flt="pid">Final PID</button>
+          </div>
+          <div id="qaListContainer" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Boss Battle Quiz -->
+        <div class="lg:col-span-5 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-extrabold text-rose-500">⚔️ <span data-i18n="quizTitle">Boss Battle Quiz</span></h2>
+            <span class="font-mono text-xs px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400" id="quizStats">0 / 12 • 🔥 0</span>
+          </div>
+          <div id="quizCard" class="space-y-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 7: DOCUMENTS & GALLERY ==================== -->
+    <section id="view-docs" class="tab-view hidden space-y-6">
+      <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-4">
+        <h2 class="text-xl font-extrabold text-purple-500" data-i18n="docsHdr">Lab Manuals & Final Project Documents</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" id="docsGrid"></div>
+        <div id="docReaderBox" class="hidden p-5 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-purple-500/40 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base text-purple-400" id="docReaderTitle"></h3>
+            <button onclick="document.getElementById('docReaderBox').classList.add('hidden')" class="text-xs px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800">✕ Close</button>
+          </div>
+          <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed" id="docReaderContent"></div>
+        </div>
+      </div>
+
+      <!-- Visual Blueprints Gallery -->
+      <div class="p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-4">
+        <h3 class="text-lg font-extrabold text-cyan-500" data-i18n="galleryHdr">Visual Lab Blueprints & Schematics Gallery</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="blueprintsGrid"></div>
+      </div>
+
+      <!-- Local Lab Photos & PDFs Dropzone Viewer -->
+      <div class="p-5 sm:p-6 rounded-2xl border-2 border-dashed border-cyan-500/40 bg-cyan-500/5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-extrabold text-base text-cyan-500" data-i18n="dropHdr">📎 Local Lab Photos & PDFs Viewer (Client-Side)</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="dropSub">Select your local breadboard photos or PDF lab sheets to preview them live during your presentation.</p>
+          </div>
+          <label class="cursor-pointer px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs hover:bg-cyan-400 transition text-center">
+            <span data-i18n="dropBtn">Choose Files (PDF / Images)</span>
+            <input type="file" multiple accept="image/*,.pdf" onchange="handleLocalFiles(event)" class="hidden" />
+          </label>
+        </div>
+        <div id="localFilesPreview" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="mt-10 border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    <div class="max-w-7xl mx-auto px-4 space-y-1">
+      <div class="font-bold text-slate-700 dark:text-slate-200">Nouran Karam Automatic Control LAB Simple Reference • ID: 231163</div>
+      <div>Egyptian Russian University (ERU) • Faculty of Engineering • Mechatronics & Robotics Dept. • MEN301</div>
+      <div>Supervised by Dr. Youssef Fawzy • Lab TA: Eng. Tasnim • Section TA: Eng. Mohamed Bakr</div>
+    </div>
+  </footer>
+
+  <!-- ==================== FLOATING AI TUTOR DRAWER ==================== -->
+  <div id="aiDrawer" class="fixed bottom-4 right-4 z-50 hidden w-[92vw] sm:w-96 rounded-2xl border border-cyan-500/40 bg-white dark:bg-[#0f172a] shadow-2xl overflow-hidden flex flex-col max-h-[75vh]">
+    <div class="px-4 py-3 bg-gradient-to-r from-cyan-600 to-emerald-600 text-white flex items-center justify-between">
+      <div class="font-bold text-sm flex items-center gap-2"><span>🤖</span> <span>MEN301 AI Control Tutor</span></div>
+      <button onclick="toggleAIChat(false)" class="text-white/80 hover:text-white font-bold">✕</button>
+    </div>
+    <div id="aiMessages" class="p-3 space-y-2.5 overflow-y-auto flex-1 text-xs min-h-[220px]"></div>
+    <div id="aiChips" class="px-3 pb-2 flex gap-1.5 overflow-x-auto"></div>
+    <div class="p-2.5 border-t border-slate-200 dark:border-slate-800 flex gap-2">
+      <input id="aiInput" onkeydown="if(event.key==='Enter') sendAIMessage()" placeholder="Ask about PWM, PID, LM741..." class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs outline-none" />
+      <button onclick="sendAIMessage()" class="px-3 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs hover:bg-cyan-400">Send</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. GLOBAL STATE & AUDIO ENGINE
+    // =========================================================
+    const state = {
+      lang: 'en',
+      mode: 'simple',
+      tab: 'dashboard',
+      soundEnabled: true,
+      xp: 0,
+      achievements: new Set(),
+      bdSystem: 'pressure',
+      bdBlock: 'controller',
+      labRig: 'pressure',
+      labPlayMode: 'manual',
+      solenoidOpen: false,
+      manualChallengeActive: false,
+      manualTimer: 0,
+      manualInBandTicks: 0,
+      manualTotalTicks: 0,
+      pwmMode: 'ne555',
+      pwmLoad: 'motor',
+      pwmAngle: 0,
+      pwmPhase: 0,
+      pwmTargetV: 7.2,
+      pwmLockTicks: 0,
+      pwmAudioOn: false,
+      iConnected: true,
+      dConnected: true,
+      probedNode: 'Vfb',
+      qaFilter: 'all',
+      quizIdx: 0,
+      quizScore: 0,
+      quizStreak: 0,
+      quizAnswered: false
+    };
+
+    const NK_LOGO_SVG = `
+      <svg viewBox="0 0 64 64" class="w-full h-full">
+        <defs>
+          <linearGradient id="nkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#06b6d4"/><stop offset="100%" stop-color="#10b981"/>
+          </linearGradient>
+        </defs>
+        <rect x="3" y="3" width="58" height="58" rx="16" fill="#0f172a" stroke="url(#nkGrad)" stroke-width="3"/>
+        <path d="M12 48 C20 48, 22 18, 32 24 C42 30, 44 16, 52 16" fill="none" stroke="#10b981" stroke-width="2" opacity="0.5"/>
+        <text x="32" y="39" fill="#f8fafc" font-size="22" font-weight="800" font-family="JetBrains Mono" text-anchor="middle">NK</text>
+        <circle cx="52" cy="16" r="3.5" fill="#06b6d4"/>
+      </svg>
+    `;
+
+    let audioCtx = null;
+    let pwmOsc = null;
+    let pwmGain = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playSfx(freq = 520, dur = 0.08, type = 'sine') {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        g.gain.setValueAtTime(0.06, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+      if (state.soundEnabled) playSfx(660, 0.09);
+    }
+
+    function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      } catch (e) {}
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    function exportLabCSV() {
+      const rows = [
+        ['Mode', 'Trial', 'Vref(V)', 'Vfb(V)', 'e(V)', 'UP(V)', 'UI(V)', 'UD(V)', 'u(V)'],
+        ['PD', 1, 2.66, 2.67, 0.00, -2.65, 'Open', 0.00, 2.68],
+        ['PD', 2, 3.77, 3.78, 0.00, -3.73, 'Open', 0.00, 3.79],
+        ['PD', 3, 5.41, 5.42, 0.00, -5.40, 'Open', 0.00, 5.43],
+        ['PID', 1, 5.23, 5.20, 0.03, -5.60, 0.50, 0.00, 5.21],
+        ['PID', 2, 3.46, 3.47, 0.00, -2.70, -0.62, 0.00, 3.46],
+        ['PID', 3, 4.84, 4.84, 0.00, -4.03, -0.74, 0.00, 4.82]
+      ];
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Nouran_Karam_MEN301_PID_Data.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      playSfx(740, 0.12);
+      showToast('📥 Exported Nouran_Karam_MEN301_PID_Data.csv!');
+    }
+
+    // =========================================================
+    // 2. TRANSLATIONS (ENGLISH & ARABIC)
+    // =========================================================
+    const I18N = {
+      en: {
+        navSubtitle: 'Automatic Control LAB Simple Reference • MEN301',
+        aiBtn: 'AI Tutor',
+        tabHome: 'Dashboard',
+        tabLabs: 'Automatic Control Labs',
+        tabPwm: 'PWM Experiment',
+        tabPid: 'PID Final Project',
+        tabCalc: 'Calculator & IC741',
+        tabQa: 'Q&A & Quiz Arena',
+        tabDocs: 'Documents & Gallery',
+        heroDesc: 'Interactive gamified control engineering workbench featuring Closed-Loop Block Diagrams, Pressure (PCT-M3), Temperature (PCT-M4), NE555 PWM Motor Lab, Realistic 7× LM741 Analog PID Final Project, Design Calculators, Q&A Arena, and an AI Tutor.',
+        lblStudent: 'Student:',
+        lblCourse: 'Course:',
+        lblSupervision: 'Under Supervision Of',
+        lblLabTA: 'Lab TA:',
+        lblSecTA: 'Section TA:',
+        lblTeam: 'PID Lab Partners:',
+        cardLabsTitle: 'Automatic Control Labs',
+        cardLabsDesc: 'Interactive Closed-Loop Block Diagrams & Open/Closed-Loop Games for Pressure (PCT-M3), Temperature (PCT-M4), PWM, and Op-Amp Labs.',
+        cardPwmTitle: 'PWM Experiment Lab',
+        cardPwmDesc: 'Interactive NE555 & Comparator PWM Simulator with Duty Cycle control, spinning DC Motor, LED Dimmer, live dual scope & target lock game.',
+        cardPidTitle: 'PID Final Project',
+        cardPidDesc: 'Full Analog LM741 Circuit Digital Twin with realistic DIP-8 ICs, Virtual Multimeter, Real-Time Tuning Game & Nouran\'s Real Lab Data.',
+        cardCalcTitle: 'Design Calculator & IC741',
+        cardCalcDesc: 'Whiteboard PI/PID Solver (ζ=0.5, ωn=2 ⇒ Kp=19, Ki=40, Ti=0.475s), Resistor-to-Gain Calculator & Realistic DIP-8 LM741 Explorer.',
+        cardQaTitle: 'Q&A & Quiz Arena',
+        cardQaDesc: 'Searchable MEN301 Study Q&A Bank with Simplified/Academic modes + Gamified Boss Battle Exam.',
+        cardDocsTitle: 'Documents & Gallery',
+        cardDocsDesc: 'All Lab Manuals, Final PID Report, Engineering Blueprints Gallery, and Local PDF/Photo Viewer for live presentations.',
+        achTitle: 'Lab Achievements & Missions',
+        bdTitle: 'Interactive Closed-Loop Block Diagram Explorer',
+        bdSub: 'Click any block to inspect its hardware, transfer function, and Simplified/Academic explanation.',
+        labGameTitle: 'PCT-M3 / PCT-M4 Interactive Lab Simulator Game',
+        labGameSub: 'Compare Manual Open-Loop Control vs Automatic Closed-Loop PID Control live!',
+        pwmTitle: 'PWM Experiment: Pulse Width Modulation & Real NE555 Lab',
+        pwmSub: 'Modulate Duty Cycle & Frequency to control DC Motor speed, LED brightness, or Heater power — and inspect the real NE555 DIP-8 IC!',
+        pwmGameHdr: 'PWM Target Lock Mission (+50 XP)',
+        ic555Title: 'Realistic NE555 Timer IC (DIP-8) — Click Any Pin',
+        pidTitle: 'PID Final Project: 7× Realistic LM741 Digital Twin',
+        pidSub: 'Click any glowing test point (Vref, e, UP, UI, UD, u, Vfb) to probe live voltages on the Virtual Multimeter!',
+        pidTuneTitle: 'Analog Potentiometer Controls',
+        realDataTitle: 'Nouran\'s Real Hardware Experimental Data',
+        realDataSub: 'Recorded on breadboard with 7× LM741 Op-Amps. Click "Sim" on any trial to load it into the simulator!',
+        proofsTitle: 'Stage-by-Stage Hardware Equations & Whiteboard Proofs',
+        ic741Title: 'Interactive LM741 DIP-8 Pinout Explorer',
+        qaBankTitle: 'MEN301 Study Q&A Bank (16 Questions)',
+        quizTitle: 'Boss Battle Quiz',
+        docsHdr: 'Lab Manuals & Final Project Documents',
+        galleryHdr: 'Visual Lab Blueprints & Schematics Gallery',
+        dropHdr: '📎 Local Lab Photos & PDFs Viewer (Client-Side)',
+        dropSub: 'Select your local breadboard photos or PDF lab sheets to preview them live during your presentation.',
+        dropBtn: 'Choose Files (PDF / Images)'
+      },
+      ar: {
+        navSubtitle: 'المرجع المبسط • الجامعة المصرية الروسية MEN301',
+        aiBtn: 'المساعد الذكي',
+        tabHome: 'الرئيسية',
+        tabLabs: 'تجارب معمل التحكم',
+        tabPwm: 'تجربة الـ PWM',
+        tabPid: 'مشروع الـ PID النهائي',
+        tabCalc: 'الحاسبة و IC741',
+        tabQa: 'الأسئلة والاختبار',
+        tabDocs: 'المستندات والصور',
+        heroDesc: 'منصة تفاعلية تعليمية لمادة التحكم الآلي (MEN301) تشمل البلوك دايجرام التفاعلي وتجارب الضغط (PCT-M3) والحرارة (PCT-M4) وتجربة الـ PWM بشريحة NE555 والتوأم الرقمي لمشروع الـ PID بـ 7 شرايح LM741 حقيقية وحاسبات التصميم وبنك الأسئلة والمساعد الذكي.',
+        lblStudent: 'الطالبة:',
+        lblCourse: 'المادة:',
+        lblSupervision: 'تحت إشراف',
+        lblLabTA: 'معيدة المعمل:',
+        lblSecTA: 'معيد السيكشن:',
+        lblTeam: 'فريق مشروع الـ PID:',
+        cardLabsTitle: 'تجارب معمل التحكم الآلي',
+        cardLabsDesc: 'بلوك دايجرام تفاعلي وألعاب محاكاة للتحكم المفتوح والمغلق لتجارب الضغط (PCT-M3) والحرارة (PCT-M4) والـ PWM والـ Op-Amp.',
+        cardPwmTitle: 'معمل تجربة الـ PWM',
+        cardPwmDesc: 'محاكي NE555 ومقارن Op-Amp لتغيير الـ Duty Cycle والتحكم في سرعة الموتور وإضاءة الليد مع سكوب ثنائي ولعبة تثبيت الفولت.',
+        cardPidTitle: 'مشروع الـ PID النهائي',
+        cardPidDesc: 'توأم رقمي لدايرة الـ 7 شرايح LM741 برسومات DIP-8 حقيقية، أفوميتر افتراضي، لعبة ضبط المعاملات ونتائج المعمل الحقيقية.',
+        cardCalcTitle: 'حاسبة التصميم و IC741',
+        cardCalcDesc: 'حل مسألة السبورة (ζ=0.5, ωn=2 ⇒ Kp=19, Ki=40, Ti=0.475s) وحاسبة المقاومات ومستكشف شريحة LM741 الحقيقية.',
+        cardQaTitle: 'الأسئلة وحلبة الاختبار',
+        cardQaDesc: 'بنك أسئلة MEN301 قابل للبحث بالشرح المبسط والأكاديمي + اختبار تفاعلي بنظام النقاط.',
+        cardDocsTitle: 'المستندات ومعرض الصور',
+        cardDocsDesc: 'شيتات المعمل وتقرير الـ PID ومعرض الرسومات الهندسية وعارض ملفات PDF والصور من جهازك.',
+        achTitle: 'إنجازات ومهمات المعمل',
+        bdTitle: 'مستكشف البلوك دايجرام للتحكم المغلق (Closed-Loop)',
+        bdSub: 'اضغط على أي بلوك لمعرفة مكوناته ومعادلته وشرحه المبسط أو الأكاديمي.',
+        labGameTitle: 'لعبة محاكي معمل الضغط (PCT-M3) والحرارة (PCT-M4)',
+        labGameSub: 'قارن بين التحكم اليدوي المفتوح (Open-Loop) والتحكم الآلي المغلق (PID) بشكل حي!',
+        pwmTitle: 'تجربة الـ PWM: تعديل عرض النبضة وشريحة NE555 الحقيقية',
+        pwmSub: 'تحكم في الـ Duty Cycle والتردد لضبط سرعة موتور DC أو إضاءة LED أو سخان، واستكشف أطراف شريحة NE555!',
+        pwmGameHdr: 'مهمة تثبيت جهد الـ PWM (+50 XP)',
+        ic555Title: 'شريحة NE555 حقيقية (DIP-8) — اضغط على أي طرف',
+        pidTitle: 'مشروع الـ PID النهائي: التوأم الرقمي لـ 7 شرايح LM741 حقيقية',
+        pidSub: 'اضغط على أي نقطة اختبار مضيئة (Vref, e, UP, UI, UD, u, Vfb) لقياس الفولت على الأفوميتر الافتراضي!',
+        pidTuneTitle: 'بكرات ضبط المقاومات المتغيرة',
+        realDataTitle: 'قياسات نوران الحقيقية من المعمل',
+        realDataSub: 'قراءات البريدبورد الحقيقية للـ PD والـ PID — اضغط Sim لتحميل أي محاولة في المحاكي!',
+        proofsTitle: 'إثباتات ومعادلات كل مرحلة في الدايرة + إثبات السبورة',
+        ic741Title: 'مستكشف أطراف شريحة LM741 الحقيقية (DIP-8)',
+        qaBankTitle: 'بنك أسئلة ومراجعة MEN301 (16 سؤال)',
+        quizTitle: 'حلبة اختبار التحكم',
+        docsHdr: 'شيتات المعمل وتقرير المشروع النهائي',
+        galleryHdr: 'معرض المخططات والرسومات الهندسية',
+        dropHdr: '📎 عارض الصور وملفات PDF المحلية',
+        dropSub: 'اختر صور البريدبورد أو ملفات PDF من جهازك لعرضها مباشرة أثناء المناقشة.',
+        dropBtn: 'اختر ملفات (PDF / صور)'
+      }
+    };
+
+    // =========================================================
+    // 3. LAB DATASETS (ACHIEVEMENTS, BLOCKS, LABS, PROOFS, Q&A, QUIZ, DOCS)
+    // =========================================================
+    const ACHIEVEMENTS = [
+      { id: 'bd_explorer', icon: '🔍', en: 'Diagram Explorer', ar: 'مستكشف البلوك دايجرام', xp: 30 },
+      { id: 'manual_try', icon: '🕹️', en: 'Manual Operator', ar: 'مشغّل يدوي', xp: 40 },
+      { id: 'pwm_master', icon: '🎛️', en: 'PWM Target Master', ar: 'محترف الـ PWM', xp: 50 },
+      { id: 'ic555_pro', icon: '🔲', en: 'NE555 Pinout Pro', ar: 'خبير شريحة 555', xp: 30 },
+      { id: 'dmm_probe', icon: '📟', en: 'DMM Prober', ar: 'خبير الأفوميتر', xp: 30 },
+      { id: 'mission_zero', icon: '🎯', en: 'Zero Error Master', ar: 'صائد الـ Error', xp: 50 },
+      { id: 'mission_wb', icon: '📋', en: 'Whiteboard Designer', ar: 'مصمم مسألة السبورة', xp: 50 },
+      { id: 'mission_tau3', icon: '⏱️', en: 'Speed Tuner (τ=3s)', ar: 'مُسرّع الاستجابة', xp: 50 },
+      { id: 'mission_pd', icon: '🔌', en: 'PD vs PID Prover', ar: 'مُثبت فرق الـ PD/PID', xp: 50 },
+      { id: 'quiz_ace', icon: '⚔️', en: 'Control Boss Slayer', ar: 'بطل اختبار التحكم', xp: 80 }
+    ];
+
+    const BLOCK_DATA = {
+      pressure: {
+        labels: { setpoint: 'PCT Software SP', controller: 'PC USB PID', actuator: 'Pump + Solenoid', plant: 'Pressure Vessel', dist: 'Needle Valve Leak', sensor: 'Pressure Transducer' },
+        blocks: {
+          setpoint: { hw: 'PCT PC Software (Step/Square/Sine)', eq: 'R(s) = 0.5–1.5 bar', en_s: 'You pick the target tank pressure on the PC screen!', en_a: 'Digital reference trajectory command (step, square, ramp, or sinusoidal) sent via USB.', ar_s: 'بتحدد الضغط المطلوب في الخزان من برنامج الكمبيوتر.', ar_a: 'إشارة مرجعية رقمية تُضبط عبر برنامج PCT وتُرسل عبر USB.' },
+          summing: { hw: 'Software Error Comparator', eq: 'e(t) = P_ref - P_act', en_s: 'Checks how far the real tank pressure is from your target!', en_a: 'Computes real-time tracking error between reference pressure and transducer feedback.', ar_s: 'بيحسب الفرق بين الضغط المطلوب والضغط الحقيقي في الخزان.', ar_a: 'نقطة طرح تحسب إشارة الخطأ اللحظية بين المرجع والضغط المقاس.' },
+          controller: { hw: 'PCT-M3 Digital PID Controller', eq: 'Gc(s) = Kp + Ki/s + Kd·s', en_s: 'The brain! Decides how fast the compressor pump should run to hit the exact pressure.', en_a: 'Discrete PID algorithm adjusting control effort using proportional (PG), integral (I), and derivative (D) gains.', ar_s: 'المخ اللي بيقرر سرعة المضخة عشان توصل للضغط المظبوط من غير مرجحة.', ar_a: 'متحكم PID رقمي يحسب إشارة التحكم بناءً على معاملات التناسب والتكامل والتفاضل.' },
+          actuator: { hw: '24V DC Compressor Pump & Solenoid Valve', eq: 'Actuator Force', en_s: 'The muscles: pump pushes air in, solenoid valve vents extra air out!', en_a: 'Electro-pneumatic actuation stage regulating mass airflow into and out of the vessel.', ar_s: 'العضلات: الكمبريسور بيضخ هوا والصمام الكهربائي بيفضي الزيادة.', ar_a: 'مرحلة التشغيل الهوائية المكونة من مضخة 24V وصمام سولينويد.' },
+          plant: { hw: 'PCT-M3 Closed Reservoir Tank', eq: 'Gp(s) = K / (τs + 1)', en_s: 'The air tank itself — takes time to fill up or bleed down.', en_a: 'First-order pneumatic capacitance vessel exhibiting pressure-volume storage dynamics.', ar_s: 'خزان الهوا نفسه — بياخد وقت على ما يتملي أو يفضي.', ar_a: 'خزان هوائي مغلق يمثل نظاماً من الدرجة الأولى.' },
+          disturbance: { hw: 'Manual Needle Valves (Leak)', eq: 'D(s) = Airflow Loss', en_s: 'Opening a needle valve leaks air out, testing if PID can recover!', en_a: 'External pneumatic load disturbance introducing unmodeled pressure drop.', ar_s: 'لو فتحت محبس التسريب الهوا بيهرب، ونشوف هل الـ PID هيعوّضه!', ar_a: 'تشويش حمل خارجي ناتج عن فتح صمام الإبرة لتسريب الهواء.' },
+          sensor: { hw: 'Electronic Pressure Transducer + Gauge', eq: 'H(s) = 1 (V/bar)', en_s: 'Measures real tank pressure and whispers it back to the PC.', en_a: 'Piezo-resistive pressure transducer converting vessel pressure into feedback voltage.', ar_s: 'حساس الضغط اللي بيقيس الضغط الحقيقي ويرجّعه للكمبيوتر.', ar_a: 'محول ضغط إلكتروني يحول الضغط الفيزيائي إلى إشارة تغذية عكسية.' }
+        }
+      },
+      temperature: {
+        labels: { setpoint: 'Target Temp (°C)', controller: 'PCT-M4 PID', actuator: '12V Peltier Heater', plant: 'Thermal Block', dist: 'Cooling Fan / Air', sensor: '3× PT100 Sensors' },
+        blocks: {
+          setpoint: { hw: 'PCT-M4 Software Reference', eq: 'R(s) = T_ref (°C)', en_s: 'Choose the exact temperature you want the heater block to reach.', en_a: 'Desired thermal reference setpoint configured in the PCT-M4 interface.', ar_s: 'بتختار درجة الحرارة المطلوبة على شاشة البرنامج.', ar_a: 'قيمة درجة الحرارة المرجعية المطلوبة للنظام الحراري.' },
+          summing: { hw: 'Thermal Error Comparator', eq: 'e(t) = T_ref - T_act', en_s: 'Finds out if the block is too cold (positive error) or too hot (negative error).', en_a: 'Computes temperature deviation between reference and PT100 feedback.', ar_s: 'بيشوف السخان لسه بارد ولا سخن زيادة عن اللزوم.', ar_a: 'حساب فرق درجة الحرارة بين المرجع والقيمة المقاسة.' },
+          controller: { hw: 'PCT-M4 PID Algorithm', eq: 'Gc(s) = Kp + Ki/s + Kd·s', en_s: 'Sends just the right electric power to the Peltier heater without overheating!', en_a: 'PID control law balancing fast thermal rise time against overshoot and steady-state offset.', ar_s: 'بيظبط كمية الكهربا اللي رايحة للسخان عشان يسخن بسرعة ومن غير ما يفرط.', ar_a: 'متحكم PID يوازن بين سرعة التسخين وتقليل التجاوز وتصفير الخطأ.' },
+          actuator: { hw: '12V DC Peltier Heating Element (TE)', eq: 'Q_in(t) = V·I', en_s: 'Converts 12V electricity directly into heat energy.', en_a: 'Thermoelectric Peltier actuator supplying controllable thermal flux.', ar_s: 'عنصر التسخين بلتيير (12V) اللي بيحول الكهربا لسخونة.', ar_a: 'عنصر تسخين كهروحراري يعمل بجهد 12V DC.' },
+          plant: { hw: 'PCT-M4 Thermal Bar', eq: 'Gp(s) = K / (τ_th·s + 1)', en_s: 'The metal thermal bar — heats up and cools down slowly (large thermal inertia).', en_a: 'First-order thermal capacitance plant with slow dominant time constant.', ar_s: 'الكتلة الحرارية — بتسخن وتبرد ببطء عشان سعتها الحرارية كبيرة.', ar_a: 'نظام حراري من الدرجة الأولى ذو ثابت زمني حراري كبير.' },
+          disturbance: { hw: 'External Cooling Disturbance', eq: 'D(s) = Heat Loss', en_s: 'Cold air blowing on the heater, stealing heat and forcing the controller to work harder!', en_a: 'External convective cooling disturbance removing thermal energy from the plant.', ar_s: 'هوا بارد بيسرق السخونة فيضطر المتحكم يعوّضها!', ar_a: 'تشويش تبريد خارجي يسحب طاقة حرارية من النظام.' },
+          sensor: { hw: '3× PT100 Platinum RTD Sensors', eq: 'H(s) = 1 (Ω vs °C)', en_s: 'Three super-accurate platinum thermometers watching the temperature.', en_a: 'Three PT100 Platinum Resistance Thermometers providing high-linearity thermal feedback.', ar_s: 'تلات حساسات بلاتين PT100 دقيقة جداً بتقيس الحرارة وتبعتها للكمبيوتر.', ar_a: 'ثلاثة حساسات مقاومة بلاتينية PT100 لقياس درجة الحرارة بدقة.' }
+        }
+      },
+      pwm: {
+        labels: { setpoint: 'Pot / Target RPM', controller: 'NE555 / PID PWM', actuator: 'MOSFET Power Stage', plant: 'DC Motor / LED', dist: 'Mechanical Load', sensor: 'Optical Encoder' },
+        blocks: {
+          setpoint: { hw: 'Reference Potentiometer / Speed Cmd', eq: 'D = 5% – 95%', en_s: 'You pick the target motor speed or LED brightness using a knob.', en_a: 'Reference duty-cycle command modulating comparator threshold or NE555 charge ratio.', ar_s: 'بتختار السرعة أو الإضاءة المطلوبة من البكرة.', ar_a: 'إشارة مرجعية تحدد نسبة التشغيل (Duty Cycle) المطلوبة.' },
+          summing: { hw: 'Speed Error Comparator', eq: 'e = ω_ref - ω_act', en_s: 'Compares desired speed with actual motor speed to adjust pulse width.', en_a: 'Feedback comparator generating error voltage driving the PWM modulator.', ar_s: 'بيقارن السرعة المطلوبة بالسرعة الفعلية عشان يوسّع أو يضيّق النبضة.', ar_a: 'مقارن خطأ يحسب الفرق لتعديل عرض النبضة تلقائياً.' },
+          controller: { hw: 'NE555 Timer / LM741 Comparator', eq: 'Vavg = D · VCC', en_s: 'Rapidly switches power ON and OFF hundreds of times per second so power is never wasted as heat!', en_a: 'Pulse-Width Modulator encoding analog control effort into high-frequency variable-duty rectangular pulses.', ar_s: 'بيفتح ويقفل الكهربا بسرعة عالية جداً مئات المرات في الثانية عشان يتحكم في الطاقة بدون سخونة!', ar_a: 'مُعدّل عرض النبضة يحول إشارة التحكم إلى نبضات مربعة بتردد ثابت ونسبة تشغيل متغيرة.' },
+          actuator: { hw: 'N-Channel Power MOSFET + Flyback Diode', eq: 'Switch ON/OFF', en_s: 'Heavy-duty electronic switch that handles high motor current safely.', en_a: 'High-efficiency switching power stage with freewheeling diode protecting against inductive kickback.', ar_s: 'مفتاح إلكتروني قوي (MOSFET) بيتحمل تيار الموتور العالي بكفاءة 94%!', ar_a: 'مرحلة قدرة تبديلية بترانزستور MOSFET وثنائي حماية ضد الحث العكسي.' },
+          plant: { hw: 'DC Motor / LED / Peltier Load', eq: 'Low-Pass Inertia', en_s: 'The motor inertia smooths the fast pulses into silky-smooth rotation!', en_a: 'Electro-mechanical load acting as a natural low-pass filter responding to Vavg = D·VCC.', ar_s: 'القصور الذاتي للموتور بينعّم النبضات السريعة ويحولها لدوران ناعم!', ar_a: 'يعمل الحمل الميكانيكي كمرشح تمرير منخفض يستجيب للقيمة المتوسطة للجهد.' },
+          disturbance: { hw: 'Mechanical Shaft Torque Load', eq: 'T_load(s)', en_s: 'Pressing against the motor shaft slows it down unless feedback widens the PWM pulse!', en_a: 'External load torque opposing armature rotation.', ar_s: 'لو مسكت عمود الموتور بيبطأ، ولو فيه Feedback بيزود الـ Duty Cycle عشان يعوّض!', ar_a: 'عزم حمل ميكانيكي خارجي يقاوم دوران المحرك.' },
+          sensor: { hw: 'Optical Encoder / Tachometer', eq: 'H(s) = K_enc', en_s: 'Counts motor spins per second and reports real RPM back to the controller.', en_a: 'Speed transducer converting angular velocity into feedback pulses/voltage.', ar_s: 'بيعد لفات الموتور في الثانية ويبعت السرعة الحقيقية للمتحكم.', ar_a: 'حساس سرعة (Encoder) يحول السرعة الزاوية لإشارة تغذية عكسية.' }
+        }
+      },
+      opamp: {
+        labels: { setpoint: 'IC1 Buffer (Vref)', controller: 'IC3/IC4/IC7 (PID)', actuator: 'IC5 Summing (-1)', plant: 'RC Plant (100k,100µF)', dist: 'Load / Offset', sensor: 'IC6 FB Buffer' },
+        blocks: {
+          setpoint: { hw: '10kΩ Potentiometer + IC1 Buffer', eq: 'Vref = 0–8V', en_s: 'Your reference dial plus a protective IC1 Buffer so the voltage never drops!', en_a: 'Buffered voltage-divider reference providing zero-loading setpoint voltage Vref.', ar_s: 'بكرة الدخل ومعاها IC1 Buffer عشان تحمي الفولت من الهبوط.', ar_a: 'مقسم جهد مرجعي معزول عبر تابع جهد IC1 لمنع تأثير التحميل.' },
+          summing: { hw: 'IC2 Differential Subtractor (4×10kΩ)', eq: 'e = Vref - Vfb', en_s: 'Subtracts real output from desired input using four equal 10kΩ resistors.', en_a: 'Unity-gain LM741 difference amplifier computing analog error e(t) = Vref(t) - Vfb(t).', ar_s: 'شريحة الطرح IC2 بأربع مقاومات 10kΩ متساوية بتطلّع الـ Error.', ar_a: 'دائرة طرح تفاضلية بأربع مقاومات متساوية لحساب إشارة الخطأ.' },
+          controller: { hw: 'IC3 (P), IC4 (I), IC7 (D) LM741', eq: 'Gc = -(Kp + Ki/s + Kds)', en_s: 'Three parallel inverting op-amps: P pushes now, I fixes steady error, D brakes sudden jumps!', en_a: 'Parallel inverting proportional, integral (100kΩ, 10µF), and derivative (1µF, 100kΩ) analog stages.', ar_s: 'تلات شرايح على التوازي: P للرد الفوري، I لتصفير الخطأ، و D فرامل ضد المرجحة!', ar_a: 'مراحل تناسبية وتكاملية وتفاضلية عاكسة متصلة على التوازي.' },
+          actuator: { hw: 'IC5 Inverting Summing Amp (4×10kΩ)', eq: 'u = -(UP+UI+UD)', en_s: 'Adds the three negative branches together and flips them back to positive!', en_a: 'Unity-gain inverting summer restoring positive controller polarity.', ar_s: 'شريحة الجمع IC5 بتجمع التلات إشارات السالبة وتقلبهم موجب تاني!', ar_a: 'مكبر جمع عاكس بكسب وحدة يعيد القطبية الموجبة لإشارة التحكم.' },
+          plant: { hw: 'Series 100kΩ + Grounded 100µF Cap', eq: 'Gp(s) = 1 / (10s+1)', en_s: 'Mimics a real physical plant with a 10-second charging time constant!', en_a: 'First-order passive RC low-pass network realizing τ = RC = 10 s.', ar_s: 'مقاومة 100kΩ ومكثف 100µF بيحاكي مصنع حقيقي بثابت زمني 10 ثواني.', ar_a: 'دائرة RC من الدرجة الأولى بثابت زمني τ = 10s.' },
+          disturbance: { hw: 'Op-Amp Offset & Tolerance (±5%)', eq: 'V_os ≈ 2mV', en_s: 'Real-world imperfections like resistor tolerance and tiny LM741 offset voltage.', en_a: 'Practical non-idealities including input offset voltage and ±5% carbon resistor tolerance.', ar_s: 'سماحية المقاومات الـ 5% وشوية الـ Offset الطبيعيين بتوع LM741.', ar_a: 'الانحرافات العملية مثل جهد الإزاحة وسماحية المقاومات.' },
+          sensor: { hw: 'IC6 Unity-Gain Feedback Buffer', eq: 'Vfb = Vout (Zin→∞)', en_s: 'Reads the capacitor voltage gently without stealing a single drop of current!', en_a: 'High-impedance voltage follower isolating the RC capacitor from IC2 input loading.', ar_s: 'عازل IC6 بيقرأ فولت المكثف من غير ما يسحب منه تيار ويبوّظه!', ar_a: 'تابع جهد ذو ممانعة دخل عالية يعزل مكثف الـ Plant عن دائرة الطرح.' }
+        }
+      }
+    };
+
+    const LAB_CARDS = [
+      { id: 'p1', icon: '💨', code: 'Exp 1 (PCT-M3)', en: 'Manual Open-Loop Pressure Control', ar: 'التحكم اليدوي المفتوح في الضغط', desc_en: 'Control 24V DC compressor pump & solenoid valve manually to maintain pressure in a closed vessel.', desc_ar: 'التحكم اليدوي في مضخة الهواء 24V وصمام السولينويد للحفاظ على ضغط الخزان.' },
+      { id: 'p2', icon: '📈', code: 'Exp 2 (PCT-M3)', en: 'Automatic Closed-Loop Pressure PID', ar: 'التحكم الآلي المغلق في الضغط (PID)', desc_en: 'Test P, PI, and PID gains on square, ramp, and sine setpoints and measure rise time, settling time & steady-state error.', desc_ar: 'اختبار تأثير P و PI و PID على زمن الصعود والاستقرار والخطأ المستقر لموجات مختلفة.' },
+      { id: 't1', icon: '🔥', code: 'Exp 1 (PCT-M4)', en: 'Manual Open-Loop Temperature Control', ar: 'التحكم اليدوي المفتوح في الحرارة', desc_en: 'Manually regulate 12V Peltier heater power while monitoring three PT100 Platinum RTD sensors.', desc_ar: 'التحكم اليدوي في سخان بلتيير 12V مع مراقبة 3 حساسات بلاتين PT100.' },
+      { id: 't2', icon: '🌡️', code: 'Exp 2 (PCT-M4)', en: 'Automatic Closed-Loop Temperature PID', ar: 'التحكم الآلي في الحرارة (PID مغلق)', desc_en: 'Compare P, PI, and PID disturbance rejection and steady-state error elimination on the Peltier heater.', desc_ar: 'مقارنة أداء P و PI و PID في مقاومة التشويش الحراري وتصفير الخطأ المستقر.' },
+      { id: 'pwm', icon: '🎛️', code: 'PWM Lab (NE555)', en: 'Pulse Width Modulation (Motor & LED)', ar: 'تجربة تعديل عرض النبضة (PWM)', desc_en: 'Generate variable Duty-Cycle PWM using NE555 / Comparator to control DC Motor RPM, LED brightness, and Vavg = D·VCC.', desc_ar: 'توليد إشارة PWM بـ NE555 للتحكم في سرعة موتور DC وإضاءة LED بكفاءة عالية عبر Vavg = D·VCC.' },
+      { id: 'op', icon: '🔌', code: 'Op-Amp Lab', en: 'Analog Control Circuits (LM741)', ar: 'دوائر التحكم التناظرية (LM741)', desc_en: 'Build Subtractor, Buffer, P-Controller, RC Plant (τ=10s), Dual ±12V supply, and reduce τ from 10s to 3s (Kp=2.33).', desc_ar: 'بناء الطرح والعازل والـ P والـ RC Plant وتقليل الثابت الزمني من 10s إلى 3s (Rf=23.3kΩ).' }
+    ];
+
+    const STAGE_PROOFS = [
+      { title: 'IC1 & IC6: Unity-Gain Buffer', eq: 'Vout = Vin (Av = 1)', s_en: 'Acts like a bodyguard: copies the exact voltage without sucking current from the pot or capacitor.', a_en: 'Direct output-to-inverting-input feedback enforces V- = Vout; by Virtual Short (V+ = V-), Vout = Vin with Zin → ∞.', s_ar: 'عامل زي العازل اللي بينقل الفولت بالمللي من غير ما يسحب تيار ويهبّط الدايرة.', a_ar: 'التغذية العكسية المباشرة تحقق Vout = V- = V+ = Vin مع ممانعة دخل لا نهائية لمنع التحميل.' },
+      { title: 'IC2: Subtractor (Whiteboard Proof)', eq: 'e = Vref - Vfb (R1=R2=R3=R4=10kΩ)', s_en: 'V+ gets half of Vref via voltage divider. KCL at V- doubles V+ and subtracts Vfb → pure Vref - Vfb!', a_en: 'V+ = Vref·R3/(R2+R3) = 0.5·Vref. KCL at V-: (Vfb-V-)/R1 = (V--e)/R4 ⇒ e = 2V+ - Vfb = Vref - Vfb.', s_ar: 'رجل (+) بتاخد نص Vref، وبتطبيق KCL عند (-) بيطلع e = 2(0.5 Vref) - Vfb = Vref - Vfb بالمللي.', a_ar: 'بتطبيق مجزئ الجهد عند (+) و KCL عند (-) مع تساوي المقاومات الأربع (10kΩ) نثبت أن e = Vref - Vfb.' },
+      { title: 'IC3: Proportional Stage (P)', eq: 'UP = -(Rf / Rin)·e = -Kp·e', s_en: 'Multiplies the current error by Kp. With Rin=10kΩ and 100kΩ pot, Kp tunes cleanly from 0 to 10.', a_en: 'Inverting amplifier with virtual ground V- = 0: e/Rin + UP/Rf = 0 ⇒ G_P(s) = -Rf/Rin = -Kp.', s_ar: 'بيضرب الخطأ الحالي في Kp؛ مع مقاومة دخل 10kΩ وبوتنشوميتر 100kΩ بنضبط Kp من 0 لـ 10.', a_ar: 'مكبر عاكس بكسب الجهد G_P(s) = -Rf/Rin = -Kp.' },
+      { title: 'IC4: Integral Stage (I)', eq: 'UI(s) = -(1 / RI·CI·s)·E(s)', s_en: 'Acts like a piggy bank accumulating past error until steady-state error reaches 0V! (Ki = 1 s⁻¹).', a_en: 'KCL at virtual ground: e/RI = -CI·dUI/dt ⇒ Ki = 1/(100kΩ × 10µF) = 1 s⁻¹.', s_ar: 'زي الحصالة اللي بتحوش الخطأ مع الزمن لحد ما تصفر الـ Steady-State Error تماماً! (Ki = 1 s⁻¹).', a_ar: 'دائرة مكامل عاكسة بمعامل تكامل Ki = 1/(RI·CI) = 1 s⁻¹.' },
+      { title: 'IC7: Derivative Stage (D)', eq: 'UD(s) = -(RD·CD·s)·E(s)', s_en: 'Acts like car brakes! Only reacts during fast changes; once DC settles, the capacitor blocks DC so UD = 0V.', a_en: 'CD·de/dt = -UD/RD ⇒ Kd = RD·CD = 100kΩ × 1µF = 0.1 s. Zero output at steady-state DC.', s_ar: 'زي الفرامل: بيشتغل لحظة الحركة المفاجئة بس، وأول ما الفولت يثبت المكثف بيقفل السكة و UD = 0V.', a_ar: 'دائرة مفاضل عاكسة بمعامل تفاضل Kd = RD·CD = 0.1 s وخرج صفري في الثبات.' },
+      { title: 'IC5: Summing & RC Plant', eq: 'u = -(UP+UI+UD), Gp = 1/(10s+1)', s_en: 'IC5 adds all three negative branches and flips them positive to drive the 10-second RC Plant!', a_en: 'Unity-gain inverting summer yields Gc(s) = 10 + 1/s + 0.1s; RC voltage divider gives τ = 100kΩ·100µF = 10 s.', s_ar: 'IC5 بتجمع الفروع السالبة وتقلبهم موجب عشان تشغل الـ RC Plant اللي زمنها 10 ثواني.', a_ar: 'مكبر جمع عاكس يعطي Gc(s) = Kp + Ki/s + Kd·s متبوعاً بدائرة RC بثابت زمني 10 ثواني.' }
+    ];
+
+    const QA_BANK = [
+      { cat: 'pressure', q_en: 'What is the main difference between Open-Loop (Exp 1) and Closed-Loop (Exp 2) in PCT-M3?', q_ar: 'إيه الفرق الأساسي بين التحكم المفتوح والمغلق في تجربة الضغط PCT-M3؟', s_en: 'In Open-Loop you manually move the slider and watch the gauge; in Closed-Loop the PID reads the pressure sensor automatically and corrects leaks!', a_en: 'Open-loop control lacks feedback and cannot reject disturbances, whereas closed-loop control uses pressure-transducer feedback to continuously minimize tracking error.', s_ar: 'في المفتوح إنت اللي بتحرك السلايدر بإيدك ولو حصل تسريب الضغط بيقع؛ في المغلق الـ PID بيقرأ الحساس ويعوض تلقائياً!', a_ar: 'النظام المفتوح يفتقر للتغذية العكسية ولا يعوض التشويش، بينما المغلق يستخدم إشارة الحساس لتقليل الخطأ تلقائياً.' },
+      { cat: 'pressure', q_en: 'What happens if pressure exceeds the desired level in Manual PCT-M3 mode?', q_ar: 'إيه اللي بنعمله لو الضغط زاد عن المطلوب في الوضع اليدوي بـ PCT-M3؟', s_en: 'Lower the compressor pump slider to minimum, open the solenoid valve (or needle valve) to vent extra air!', a_en: 'Reduce compressor drive to its minimum limit and energize the solenoid vent valve (or open manual needle valves) to bleed excess vessel pressure.', s_ar: 'بنوطّي سرعة المضخة للحد الأدنى ونفتح صمام السولينويد أو محبس الإبرة عشان نفضي الهوا الزيادة.', a_ar: 'تقليل سرعة المضخة للحد الأدنى وفتح صمام السولينويد أو الصمامات الإبرية لتفريغ الضغط الزائد.' },
+      { cat: 'pressure', q_en: 'How does increasing Proportional Gain (PG) affect Rise Time and Steady-State Error?', q_ar: 'ما تأثير زيادة معامل التناسب PG على زمن الصعود والخطأ المستقر؟', s_en: 'Higher PG makes the system react much faster (shorter rise time) and shrinks the error, but too much causes oscillation!', a_en: 'Increasing Kp decreases rise time and reduces (but does not eliminate) steady-state error, at the cost of increased overshoot and reduced damping.', s_ar: 'زيادة PG بتسرّع الاستجابة وتقلل الخطأ بس مبتصفرهوش، ولو زادت أوي بتعمل مرجحة!', a_ar: 'زيادة Kp تقلل زمن الصعود والخطأ المستقر دون تصفيره، لكنها تزيد التجاوز والتذبذب.' },
+      { cat: 'pressure', q_en: 'What does adding Integral action (PI) do to Steady-State Error?', q_ar: 'ما تأثير إضافة التكامل (PI) على الخطأ في حالة الثبات؟', s_en: 'Integral action completely wipes out Steady-State Error to zero for a step input!', a_en: 'Adding a pole at the origin (1/s) raises the system type by one, driving step steady-state error to zero.', s_ar: 'التكامل بيصفر الـ Steady-State Error تماماً لدخل الخطوة (Step)!', a_ar: 'إضافة قطب عند الأصل ترفع نوع النظام وتصفر خطأ الحالة المستقرة لدخل الخطوة.' },
+      { cat: 'temp', q_en: 'What are the main components of the PCT-M4 Temperature Control Module?', q_ar: 'ما هي مكونات وحدة التحكم في الحرارة PCT-M4؟', s_en: 'A 12V Peltier Heating Element, three super-accurate PT100 Platinum sensors, a disturbance source, and USB link to the PC.', a_en: 'PCT-M4 comprises a 12V DC thermoelectric Peltier heater, three PT100 Platinum Resistance Thermometers (PRTs), a cooling disturbance module, and a USB controller.', s_ar: 'سخان بلتيير 12V، وتلات حساسات حرارة بلاتين PT100، ومصدر تشويش حراري، ووصلة USB للكمبيوتر.', a_ar: 'تتكون من عنصر تسخين بلتيير 12V وثلاثة حساسات PT100 ووحدة تشويش وموصل USB.' },
+      { cat: 'temp', q_en: 'Why does the Temperature system respond slower than the Pressure system?', q_ar: 'ليه استجابة نظام الحرارة أبطأ من نظام الضغط؟', s_en: 'Metal heats up and cools down much slower than air fills a tank — it has a huge thermal time constant!', a_en: 'Thermal systems possess large thermal capacitance and conductive/convective lags, yielding a significantly larger dominant time constant than pneumatic rigs.', s_ar: 'المعدن بيسخن ويبرد ببطء عكس الهوا اللي بيملى الخزان بسرعة — الثابت الزمني الحراري كبير جداً!', a_ar: 'الأنظمة الحرارية ذات سعة حرارية عالية مما ينتج عنه ثابت زمني أكبر بكثير من الأنظمة الهوائية.' },
+      { cat: 'temp', q_en: 'Compare P, PI, and PID on Rise Time, Overshoot, and Steady-State Error.', q_ar: 'قارن بين P و PI و PID من حيث زمن الصعود والتجاوز والخطأ المستقر.', s_en: 'P is fast but leaves error; PI kills the error but adds overshoot; PID is the full package: fast, zero error, and damped overshoot!', a_en: 'P reduces rise time with residual ess; PI eliminates ess with added phase lag/overshoot; PID combines zero ess with derivative phase lead that damps overshoot.', s_ar: 'الـ P سريع بس بيسيب Error؛ الـ PI بيصفر الـ Error بس بيزود الـ Overshoot؛ والـ PID بيجمع السرعة وتصفير الخطأ وفرملة التجاوز!', a_ar: 'P يقلل زمن الصعود مع خطأ متبقٍ؛ PI يصفر الخطأ مع زيادة التجاوز؛ PID يحقق تصفير الخطأ مع تخميد التجاوز.' },
+      { cat: 'pwm', q_en: 'What is PWM Duty Cycle and how does it set Average DC Voltage?', q_ar: 'ما هو الـ Duty Cycle في الـ PWM وكيف يحدد متوسط الجهد (Vavg)؟', s_en: 'Duty Cycle is the percentage of time the switch stays ON! At 50% on a 12V battery, the motor feels 6V average.', a_en: 'Duty cycle D = (Ton/T)×100%. For a rectangular pulse switching between 0 and VCC, the DC average voltage is Vavg = (D/100)·VCC.', s_ar: 'الـ Duty Cycle هو نسبة الوقت اللي الكهربا فيه ON! لو 50% على بطارية 12V، الموتور بيحس كأنه واخد 6V بالظبط.', a_ar: 'نسبة التشغيل D = (Ton/T)×100%، ومتوسط الجهد المستمر يساوي Vavg = D · VCC.' },
+      { cat: 'pwm', q_en: 'Why is PWM better than a variable resistor for DC motor speed control?', q_ar: 'ليه الـ PWM أفضل من المقاومة المتغيرة في التحكم بسرعة موتور DC؟', s_en: 'A resistor wastes huge power as heat! PWM switches fully ON or OFF, keeping efficiency above 90% and preserving motor torque.', a_en: 'Linear resistive control dissipates I²R heat loss; PWM operates power MOSFETs in saturation/cutoff regions, minimizing switching losses and maintaining high torque.', s_ar: 'المقاومة المتغيرة بتضيع نص الكهربا في شكل سخونة! إنما الـ PWM بيفتح ويقفل بالكامل فالكفاءة فوق 90% وعزم الموتور بيفضل قوي.', a_ar: 'التحكم بالمقاومة يبدد طاقة حرارية عالية، بينما يعمل الـ PWM في منطقتي القطع والتشبع بكفاءة عالية وعزم ممتاز.' },
+      { cat: 'opamp', q_en: 'Why do we use a Unity-Gain Buffer (IC1 & IC6) even though Vout = Vin?', q_ar: 'ليه بنحط Buffer (IC1 و IC6) مع إن Vout = Vin؟', s_en: 'To stop the next circuit from stealing current and dragging down the potentiometer or RC capacitor voltage!', a_en: 'Buffers provide infinite input impedance (Zin → ∞) and near-zero output impedance (Zout → 0), eliminating loading effects on the voltage divider and RC plant.', s_ar: 'عشان نمنع المرحلة اللي بعده من سحب تيار وتهبيط فولت البوتنشوميتر أو تفريغ مكثف الـ RC Plant!', a_ar: 'لمنع تأثير التحميل (Loading Effect) ومطابقة الممانعة حيث ممانعة الدخل لا نهائية والخرج قريبة من الصفر.' },
+      { cat: 'opamp', q_en: 'Why does the LM741 need a Dual Power Supply (+12V, GND, -12V)?', q_ar: 'ليه شريحة LM741 محتاجة تغذية مزدوجة (+12V, GND, -12V)؟', s_en: 'Because inverting op-amps output NEGATIVE voltages (like UP = -5.4V)! Without a negative rail, they would clip at 0V.', a_en: 'Bipolar rails (+VCC at Pin 7, -VEE at Pin 4) allow symmetric positive and negative output swings required by inverting P, I, and D branches.', s_ar: 'لأن الفروع العاكسة (P و I و D) بتطلع جهود سالبة زي -5.4V؛ ومن غير التغذية السالبة الخرج هيتقص عند الصفر!', a_ar: 'للسماح بتأرجح الجهد الخرجي بالموجب والسالب كما تتطلب مراحل المكبرات العاكسة.' },
+      { cat: 'opamp', q_en: 'In the Op-Amp Lab example, how do we reduce Plant τ from 10s to 3s using P-Only?', q_ar: 'في مثال شيت الـ Op-Amp، إزاي نقلل الثابت الزمني من 10s إلى 3s باستخدام P فقط؟', s_en: 'Closed-loop τ_cl = 10/(1+Kp) = 3s ⇒ Kp = 2.33! With Rin = 10kΩ, set Rf pot to 23.3kΩ.', a_en: 'T(s) = Kp / (10s + 1 + Kp) gives τ_cl = 10 / (1 + Kp) = 3 s ⇒ Kp = 7/3 ≈ 2.33 ⇒ Rf = 23.3 kΩ.', s_ar: 'بالتعويض في τ_cl = 10/(1+Kp) = 3 يطلع Kp = 2.33، فنضبط مقاومة الراجع Rf على 23.3kΩ مع Rin = 10kΩ.', a_ar: 'من الدالة المغلقة τ_cl = 10/(1+Kp) = 3s نستنتج Kp = 2.33 وبالتالي Rf = 23.3kΩ.' },
+      { cat: 'pid', q_en: 'Why was UD = 0V in all steady-state trials of Nouran\'s PID Final Project?', q_ar: 'ليه خرج التفاضل UD طلع 0V في كل قياسات الثبات بمشروع نوران؟', s_en: 'Because the derivative measures the RATE of change! Once the DC voltage stops moving, the input capacitor blocks DC and UD sleeps at 0V.', a_en: 'At steady-state DC, de/dt = 0 and the differentiator input capacitor CD presents infinite reactance (open circuit), giving UD = 0 V.', s_ar: 'لأن التفاضل بيقيس سرعة التغيير بس! أول ما الفولت يثبت على DC المكثف بيقفل السكة و UD بيرجع لصفر.', a_ar: 'في الحالة المستقرة de/dt = 0 ويصبح مكثف الدخل CD دائرة مفتوحة للتيار المستمر فيكون UD = 0V.' },
+      { cat: 'pid', q_en: 'In Nouran\'s real PID data, why did UI become negative (-0.62V, -0.74V)?', q_ar: 'في قرايات نوران العملية، ليه UI قلب بالسالب (-0.62V و -0.74V)؟', s_en: 'Because IC4 is an inverting integrator sharing the load with IC3 (P)! Then IC5 flips -(UP + UI) back to positive u = +3.46V and +4.82V.', a_en: 'The inverting integrator accumulates negative output to sustain the steady-state plant drive, relieving the proportional stage so e → 0 while IC5 restores positive polarity.', s_ar: 'لأن فرع الـ I عاكس وبيشارك الـ P في الزقة بالسالب عشان يصفر الخطأ، وبعدين IC5 بتجمعهم وتقلبهم موجب!', a_ar: 'يقوم المكامل العاكس بتوليد جهد سالب لمشاركة الحمل مع التناسبي وتصفير الخطأ، ثم تعكس IC5 الإشارة للموجب.' },
+      { cat: 'pid', q_en: 'Why do practical summing outputs (u) differ slightly (0.05V–0.14V) from -(UP+UI)?', q_ar: 'ليه في فرق بسيط (0.05V لـ 0.14V) بين u المقاسة والمحسوبة -(UP+UI)؟', s_en: 'Normal real-world breadboard tolerance! Carbon resistors vary by ±5% and LM741 chips have a few millivolts of offset.', a_en: 'Deviations of 1%–4% arise naturally from ±5% resistor tolerance, LM741 input offset voltages (1–5 mV), and multimeter quantization.', s_ar: 'بسبب سماحية المقاومات الكربونية (±5%) والـ Offset الصغير في شرايح LM741 وده طبيعي جداً عملياً.', a_ar: 'نسبة الخطأ 1%–4% ناتجة عن سماحية المقاومات (±5%) وجهد الإزاحة الداخلي للـ LM741.' },
+      { cat: 'pid', q_en: 'In Nouran\'s Whiteboard PI problem (ζ=0.5, ωn=2, τ=10s), what are Kp, Ki, Ti?', q_ar: 'في مسألة السبورة (ζ=0.5, ωn=2, τ=10s)، ما هي قيم Kp و Ki و Ti؟', s_en: 'Kp = 19, Ki = 40 s⁻¹, and Ti = Kp/Ki = 19/40 = 0.475 seconds!', a_en: 'From 10s² + (1+Kp)s + Ki = 0 matched to s² + 2ζωn·s + ωn² = 0: Kp = 19, Ki = 40 s⁻¹, Ti = 0.475 s.', s_ar: 'Kp = 19 و Ki = 40 s⁻¹ وزمن التكامل Ti = 19/40 = 0.475 ثانية!', a_ar: 'بالمطابقة مع المعادلة القياسية للدرجة الثانية: Kp = 19 و Ki = 40 s⁻¹ و Ti = 0.475 s.' }
+    ];
+
+    const QUIZ_QUESTIONS = [
+      { q: 'In IC2 Differential Subtractor with R1=R2=R3=R4=10kΩ, the output is:', opts: ['Vfb − Vref', 'Vref − Vfb', '2(Vref − Vfb)', 'Vref + Vfb'], ans: 1 },
+      { q: 'What is the time constant τ of Nouran\'s RC Plant (R=100kΩ, C=100µF)?', opts: ['1 s', '5 s', '10 s', '100 s'], ans: 2 },
+      { q: 'In the Whiteboard PI design (ζ=0.5, ωn=2, Gp=1/(10s+1)), Kp equals:', opts: ['10', '19', '20', '40'], ans: 1 },
+      { q: 'In the same Whiteboard PI problem, what is Ki?', opts: ['4 s⁻¹', '19 s⁻¹', '20 s⁻¹', '40 s⁻¹'], ans: 3 },
+      { q: 'Which LM741 pin is connected to the positive power rail (+VCC)?', opts: ['Pin 2', 'Pin 4', 'Pin 6', 'Pin 7'], ans: 3 },
+      { q: 'Which controller term eliminates steady-state error for a step input?', opts: ['Proportional (P)', 'Integral (I)', 'Derivative (D)', 'Buffer'], ans: 1 },
+      { q: 'In steady-state DC operation, the Derivative stage output UD is:', opts: ['0 V', '+12 V', 'Equal to Vref', 'Equal to UP'], ans: 0 },
+      { q: 'Why do we place IC6 (Buffer) after the RC Plant?', opts: ['To amplify by 10', 'To invert the signal', 'To prevent loading the capacitor', 'To integrate error'], ans: 2 },
+      { q: 'Which sensors measure temperature in the PCT-M4 module?', opts: ['Thermocouples', '3× PT100 PRT', 'Piezo transducer', 'LM35'], ans: 1 },
+      { q: 'A 12V PWM signal runs at 75% Duty Cycle. What is the average voltage Vavg?', opts: ['3 V', '6 V', '9 V', '12 V'], ans: 2 },
+      { q: 'Which pin on the NE555 DIP-8 IC delivers the PWM output waveform?', opts: ['Pin 1', 'Pin 3', 'Pin 6', 'Pin 8'], ans: 1 },
+      { q: 'What is the course code for ERU Automatic Control Systems Lab?', opts: ['EE101', 'MEN301', 'CS202', 'ME405'], ans: 1 }
+    ];
+
+    const DOCS_LIST = [
+      { id: 'opamp', file: 'Automatic_Control_LAB_OpAmp.pdf', title: 'Op-Amp Control Circuits Lab', tag: 'MEN301 Sheet', content: '<p><strong>Objectives:</strong> Implement P-Controller, Differential Subtractor, Unity-Gain Buffer, and First-Order RC Plant (τ=10s) using LM741 Op-Amps.</p><p><strong>Lab Example:</strong> To reduce τ = 10s to 3s using P-Only: τ_cl = 10/(1+Kp) = 3 ⇒ Kp = 2.33 ⇒ Rf = 23.3kΩ (with Rin = 10kΩ).</p>' },
+      { id: 'pwm', file: 'PWM_NE555_Motor_Control.pdf', title: 'PWM Motor & LED Control Lab', tag: 'NE555 PWM', content: '<p><strong>Objectives:</strong> Generate variable duty-cycle PWM using NE555 Timer (Pin 3 Out) or LM741 Comparator to regulate DC Motor speed and LED brightness with Vavg = D·VCC.</p><p><strong>Formulas:</strong> D = (Ton/T)×100%, f = 1.44 / ((R1 + 2R2)C).</p>' },
+      { id: 'p1', file: 'pressure exp1 Open Loop.pdf', title: 'Pressure Exp 1: Open Loop', tag: 'PCT-M3', content: '<p><strong>Objectives:</strong> Recognize PCT-M3 pneumatic components (24V DC, reservoir, compressor, solenoid valve, needle valves, pressure transducer) and perform manual open-loop control.</p>' },
+      { id: 'p2', file: 'pressure exp2 Closed Loop.pdf', title: 'Pressure Exp 2: Closed Loop PID', tag: 'PCT-M3', content: '<p><strong>Objectives:</strong> Observe effects of P, PI, and PID gains on rise time, settling time, and steady-state error for square, ramp, and sinusoidal setpoints.</p>' },
+      { id: 't1', file: 'Temperature exp1 Open Loop.pdf', title: 'Temperature Exp 1: Open Loop', tag: 'PCT-M4', content: '<p><strong>Objectives:</strong> Recognize PCT-M4 thermal components (12V Peltier Heater, 3× PT100 Platinum RTD sensors, disturbance fan) and control temperature manually.</p>' },
+      { id: 't2', file: 'Temperature exp2 Closed Loop.pdf', title: 'Temperature Exp 2: Closed Loop PID', tag: 'PCT-M4', content: '<p><strong>Objectives:</strong> Compare manual vs automatic P/PI/PID temperature regulation and disturbance rejection on the Peltier heating bar.</p>' },
+      { id: 'final', file: 'pid_control_lab_report.pdf', title: 'Nouran\'s Final PID Project Report', tag: 'Final Project', content: '<p><strong>Highlights:</strong> Complete 7× LM741 analog PID circuit, stage-by-stage mathematical proofs, Whiteboard PI solution (Kp=19, Ki=40, Ti=0.475s), and real breadboard measurements achieving 99.4%–100% tracking accuracy.</p>' }
+    ];
+
+    const BLUEPRINTS = [
+      { title: 'IC2 Differential Subtractor (4×10kΩ)', svg: '<svg viewBox="0 0 180 90" class="w-full h-24"><polygon points="65,20 65,70 115,45" fill="#1e293b" stroke="#f43f5e" stroke-width="2"/><text x="76" y="40" fill="#fff" font-size="10">-</text><text x="76" y="58" fill="#fff" font-size="10">+</text><line x1="15" y1="35" x2="65" y2="35" stroke="#06b6d4" stroke-width="2"/><line x1="15" y1="55" x2="65" y2="55" stroke="#10b981" stroke-width="2"/><line x1="115" y1="45" x2="165" y2="45" stroke="#f43f5e" stroke-width="2"/><text x="145" y="38" fill="#fda4af" font-size="9">e=Vref-Vfb</text></svg>' },
+      { title: 'IC1 / IC6 Unity-Gain Buffer', svg: '<svg viewBox="0 0 180 90" class="w-full h-24"><polygon points="65,20 65,70 115,45" fill="#1e293b" stroke="#10b981" stroke-width="2"/><polyline points="130,45 130,10 50,10 50,35 65,35" fill="none" stroke="#10b981" stroke-width="2"/><line x1="20" y1="55" x2="65" y2="55" stroke="#06b6d4" stroke-width="2"/><line x1="115" y1="45" x2="160" y2="45" stroke="#10b981" stroke-width="2"/><text x="140" y="65" fill="#34d399" font-size="9">Av = 1</text></svg>' },
+      { title: 'RC Plant (τ = 10s)', svg: '<svg viewBox="0 0 180 90" class="w-full h-24"><line x1="20" y1="30" x2="55" y2="30" stroke="#06b6d4" stroke-width="2"/><rect x="55" y="22" width="45" height="16" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/><text x="77" y="16" fill="#38bdf8" font-size="9" text-anchor="middle">100kΩ</text><line x1="100" y1="30" x2="155" y2="30" stroke="#10b981" stroke-width="2"/><line x1="125" y1="30" x2="125" y2="50" stroke="#10b981" stroke-width="2"/><line x1="110" y1="50" x2="140" y2="50" stroke="#10b981" stroke-width="2.5"/><line x1="110" y1="58" x2="140" y2="58" stroke="#10b981" stroke-width="2.5"/><line x1="125" y1="58" x2="125" y2="75" stroke="#10b981" stroke-width="2"/><text x="152" y="58" fill="#34d399" font-size="9">100µF</text></svg>' },
+      { title: 'NE555 PWM Generator', svg: '<svg viewBox="0 0 180 90" class="w-full h-24"><rect x="48" y="14" width="60" height="62" rx="5" fill="#1e293b" stroke="#e879f9" stroke-width="2"/><text x="78" y="48" fill="#fff" font-size="11" font-weight="bold" text-anchor="middle">NE555</text><polyline points="116,60 124,60 124,28 142,28 142,60 152,60 152,28 170,28" fill="none" stroke="#e879f9" stroke-width="2"/></svg>' },
+      { title: 'Dual ±12V Battery Rail', svg: '<svg viewBox="0 0 180 90" class="w-full h-24"><rect x="25" y="25" width="45" height="36" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/><text x="47" y="47" fill="#fcd34d" font-size="10" text-anchor="middle">+12V</text><rect x="110" y="25" width="45" height="36" rx="4" fill="#1e293b" stroke="#3b82f6" stroke-width="2"/><text x="132" y="47" fill="#93c5fd" font-size="10" text-anchor="middle">-9V</text><line x1="70" y1="43" x2="110" y2="43" stroke="#10b981" stroke-width="2"/><line x1="90" y1="43" x2="90" y2="72" stroke="#10b981" stroke-width="2"/><text x="90" y="84" fill="#34d399" font-size="9" text-anchor="middle">Common GND</text></svg>' },
+      { title: 'Inverting Summing (IC5)', svg: '<svg viewBox="0 0 180 90" class="w-full h-24"><polygon points="75,20 75,70 125,45" fill="#1e293b" stroke="#a855f7" stroke-width="2"/><line x1="20" y1="26" x2="75" y2="35" stroke="#06b6d4" stroke-width="2"/><line x1="20" y1="45" x2="75" y2="45" stroke="#10b981" stroke-width="2"/><line x1="20" y1="64" x2="75" y2="55" stroke="#f59e0b" stroke-width="2"/><line x1="125" y1="45" x2="165" y2="45" stroke="#a855f7" stroke-width="2"/><text x="148" y="38" fill="#d8b4fe" font-size="9">u = -ΣU</text></svg>' }
+    ];
+
+    const LM741_PINS = {
+      1: { title: 'Pin 1 — Offset Null', en: 'Used with a 10kΩ trim pot to zero out tiny input offset voltage (normally left open in lab).', ar: 'معايرة الإزاحة (Offset Null): يُترك مفتوحاً عادة في تجارب المعمل.' },
+      2: { title: 'Pin 2 — Inverting Input (IN-)', en: 'Summing junction for inverting P, I, D, and Summing stages (Virtual Ground = 0V when Pin 3 is grounded).', ar: 'الدخل العاكس (-): نقطة جمع التيار في مراحل P و I و D والجمع (أرضي افتراضي = 0V).' },
+      3: { title: 'Pin 3 — Non-Inverting Input (IN+)', en: 'Receives Vref in IC1/IC2 or connects to Common GND in inverting stages (IC3, IC4, IC5, IC7).', ar: 'الدخل غير العاكس (+): يستقبل Vref في IC1/IC2 أو يوصل بالأرضي في المراحل العاكسة.' },
+      4: { title: 'Pin 4 — Negative Supply (-VEE)', en: 'Connect to -9V / -12V battery rail on ALL seven LM741 chips. Never swap with Pin 7!', ar: 'التغذية السالبة (-VEE): يوصل بالبطارية السالبة (-9V / -12V) في كل الشرايح — احذر عكسه!' },
+      5: { title: 'Pin 5 — Offset Null', en: 'Second offset nulling pin paired with Pin 1 (left open in standard lab wiring).', ar: 'الطرف الثاني لمعايرة الإزاحة مع طرف 1 (يُترك مفتوحاً).' },
+      6: { title: 'Pin 6 — Output (OUT)', en: 'Main op-amp output pin where you probe Vref, e, UP, UI, UD, u, and Vfb with the red DMM lead!', ar: 'طرف الخرج الرئيسي: النقطة اللي بتقيس عليها بالأفوميتر (Vref, e, UP, UI, UD, u, Vfb).' },
+      7: { title: 'Pin 7 — Positive Supply (+VCC)', en: 'Connect to +11.82V / +12V positive rail on ALL seven LM741 chips.', ar: 'التغذية الموجبة (+VCC): يوصل بالمسطرة الموجبة (+11.82V / +12V) في كل الشرايح.' },
+      8: { title: 'Pin 8 — NC (No Connection)', en: 'Internally disconnected pin — leave floating.', ar: 'غير موصّل داخلياً (NC) — يُترك فارغاً.' }
+    };
+
+    const NE555_PINS = {
+      1: { title: 'Pin 1 — GND (Ground)', en: 'Connects directly to 0V common ground reference of the power supply.', ar: 'الأرضي (0V): يُوصّل مباشرة بأرضي مصدر التغذية.' },
+      2: { title: 'Pin 2 — TRIG (Trigger)', en: 'Starts a new HIGH output pulse when timing capacitor voltage drops below 1/3 VCC.', ar: 'القدح (Trigger): يبدأ نبضة HIGH جديدة أول ما فولت المكثف ينزل تحت 1/3 VCC.' },
+      3: { title: 'Pin 3 — OUT (PWM Output)', en: 'Outputs the clean PWM square wave to drive the MOSFET gate, LED, or oscilloscope!', ar: 'خرج الـ PWM: يخرج الموجة المربعة مباشرة لبوابة الـ MOSFET أو الـ LED أو السكوب!' },
+      4: { title: 'Pin 4 — RESET', en: 'Active-LOW reset. Tie directly to +VCC so the timer runs continuously.', ar: 'إعادة الضبط (Reset): يُوصّل بـ +VCC ليعمل المؤقت بشكل مستمر.' },
+      5: { title: 'Pin 5 — CV (Control Voltage)', en: 'Decouple to GND with a 10 nF capacitor (or inject control voltage to modulate PWM directly!).', ar: 'جهد التحكم (CV): يُوصّل بمكثف 10nF للأرضي لمنع التشويش أو لتعديل عرض النبضة.' },
+      6: { title: 'Pin 6 — THRS (Threshold)', en: 'Ends the HIGH pulse and switches output LOW when capacitor voltage reaches 2/3 VCC.', ar: 'العتبة (Threshold): ينهي النبضة ويقلب الخرج LOW عند وصول المكثف لـ 2/3 VCC.' },
+      7: { title: 'Pin 7 — DISCH (Discharge)', en: 'Internal open-collector transistor that discharges the timing capacitor through the potentiometer.', ar: 'التفريغ (Discharge): ترانزستور داخلي يفرّغ مكثف التوقيت عبر المقاومة المتغيرة.' },
+      8: { title: 'Pin 8 — VCC (+5V to +15V)', en: 'Positive DC supply rail powering the NE555 timer IC.', ar: 'التغذية الموجبة (+VCC): من +5V إلى +15V لتشغيل شريحة NE555.' }
+    };
+
+    // =========================================================
+    // 4. GAMIFICATION, NAVIGATION, LANGUAGE & EXPLANATION MODE
+    // =========================================================
+    function unlockAchievement(id) {
+      if (state.achievements.has(id)) return;
+      const ach = ACHIEVEMENTS.find(a => a.id === id);
+      if (!ach) return;
+      state.achievements.add(id);
+      state.xp += ach.xp;
+      playSfx(880, 0.14, 'triangle');
+      updateHud();
+      renderAchievements();
+      renderPidMissions();
+      showToast(`🏆 +${ach.xp} XP • ${state.lang === 'ar' ? ach.ar : ach.en}`);
+    }
+
+    function updateHud() {
+      document.getElementById('hudXp').textContent = `${state.xp} XP`;
+      document.getElementById('hudBadges').textContent = `🏆 ${state.achievements.size}/${ACHIEVEMENTS.length}`;
+      const rank = state.xp >= 320 ? 'Control Grandmaster' : state.xp >= 200 ? 'Mechatronics Engineer' : state.xp >= 100 ? 'PID Tuner' : state.xp >= 40 ? 'Control Apprentice' : 'Lab Novice';
+      document.getElementById('hudRank').textContent = rank;
+      document.getElementById('achProgressText').textContent = `${state.achievements.size} / ${ACHIEVEMENTS.length} Unlocked`;
+    }
+
+    function renderAchievements() {
+      document.getElementById('achievementsGrid').innerHTML = ACHIEVEMENTS.map(a => {
+        const unlocked = state.achievements.has(a.id);
+        return `
+          <div class="p-2.5 rounded-xl border text-center transition ${unlocked ? 'border-emerald-500/50 bg-emerald-500/10' : 'border-slate-200 dark:border-slate-800 opacity-55'}">
+            <div class="text-xl">${a.icon}</div>
+            <div class="text-[11px] font-bold mt-1 leading-tight">${state.lang === 'ar' ? a.ar : a.en}</div>
+            <div class="text-[10px] font-mono ${unlocked ? 'text-emerald-400' : 'text-slate-400'}">+${a.xp} XP</div>
+          </div>`;
+      }).join('');
+    }
+
+    function resizeCanvas(id) {
+      const c = document.getElementById(id);
+      if (!c) return;
+      const rect = c.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        c.width = Math.floor(rect.width);
+        c.height = Math.floor(rect.height);
+      }
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      const activeView = document.getElementById(`view-${tab}`);
+      if (activeView) activeView.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isMe = btn.getAttribute('data-tab') === tab;
+        btn.className = isMe
+          ? 'nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition bg-cyan-500 text-slate-950 shadow'
+          : 'nav-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
+      });
+
+      setTimeout(() => {
+        resizeCanvas('labScopeCanvas');
+        resizeCanvas('pwmScopeCanvas');
+        resizeCanvas('pidScopeCanvas');
+      }, 40);
+      playSfx(460, 0.04);
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'en' ? 'ar' : 'en';
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('langToggleBtn').textContent = state.lang === 'en' ? 'عربي' : 'English';
+      applyTranslations();
+    }
+
+    function toggleExplainMode() {
+      state.mode = state.mode === 'simple' ? 'academic' : 'simple';
+      document.getElementById('modeIcon').textContent = state.mode === 'simple' ? '☕' : '🎓';
+      document.getElementById('modeLabel').textContent = state.mode === 'simple'
+        ? (state.lang === 'ar' ? 'مبسط' : 'Simplified')
+        : (state.lang === 'ar' ? 'أكاديمي' : 'Academic');
+      applyTranslations();
+    }
+
+    function applyTranslations() {
+      const dict = I18N[state.lang];
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.getElementById('modeLabel').textContent = state.mode === 'simple'
+        ? (state.lang === 'ar' ? 'مبسط' : 'Simplified')
+        : (state.lang === 'ar' ? 'أكاديمي' : 'Academic');
+
+      renderAchievements();
+      selectBlockSystem(state.bdSystem);
+      renderFiveLabs();
+      renderProofs();
+      renderPidMissions();
+      renderQA();
+      renderAIChips();
+      inspectPin(6);
+      inspect555Pin(3, false);
+      updatePwmTheoryText();
+    }
+
+    // =========================================================
+    // 5. BLOCK DIAGRAM EXPLORER & 6 LAB CARDS
+    // =========================================================
+    function selectBlockSystem(sys) {
+      state.bdSystem = sys;
+      ['pressure', 'temperature', 'pwm', 'opamp'].forEach(k => {
+        const btn = document.getElementById(`bdBtn-${k}`);
+        if (!btn) return;
+        btn.className = k === sys
+          ? 'bd-sys-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-cyan-500 bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 transition'
+          : 'bd-sys-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-cyan-400 transition';
+      });
+      const labels = BLOCK_DATA[sys].labels;
+      Object.keys(labels).forEach(k => {
+        const el = document.getElementById(`lbl-${k}`);
+        if (el) el.textContent = labels[k];
+      });
+      inspectBlock(state.bdBlock, false);
+    }
+
+    function inspectBlock(blockKey, award = true) {
+      state.bdBlock = blockKey;
+      const data = BLOCK_DATA[state.bdSystem].blocks[blockKey];
+      if (!data) return;
+      document.getElementById('bdInspectTag').textContent = `${state.bdSystem.toUpperCase()} • ${blockKey.toUpperCase()}`;
+      document.getElementById('bdInspectHw').textContent = data.hw;
+      document.getElementById('bdInspectEq').textContent = data.eq;
+      const descKey = `${state.lang}_${state.mode === 'simple' ? 's' : 'a'}`;
+      document.getElementById('bdInspectDesc').textContent = data[descKey];
+      if (award) {
+        playSfx(540, 0.05);
+        unlockAchievement('bd_explorer');
+      }
+    }
+
+    function renderFiveLabs() {
+      document.getElementById('fiveLabsGrid').innerHTML = LAB_CARDS.map(l => `
+        <div class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111827] space-y-2 hover:border-cyan-500/50 transition">
+          <div class="flex items-center justify-between">
+            <span class="text-xl">${l.icon}</span>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-cyan-500">${l.code}</span>
+          </div>
+          <h4 class="font-bold text-sm">${state.lang === 'ar' ? l.ar : l.en}</h4>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${state.lang === 'ar' ? l.desc_ar : l.desc_en}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // 6. PCT-M3 / PCT-M4 LAB SIMULATOR GAME
+    // =========================================================
+    const labSim = { t: 0, y: 0.2, intErr: 0, prevErr: 0, dist: 0, histSp: [], histY: [], histU: [] };
+
+    function setLabRig(rig) {
+      state.labRig = rig;
+      ['pressure', 'temperature'].forEach(r => {
+        const btn = document.getElementById(`rigBtn-${r}`);
+        btn.className = r === rig
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-500 bg-emerald-500/20 text-emerald-400 transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-500 transition';
+      });
+      document.getElementById('lblManualDrive').textContent = rig === 'pressure' ? '24V Pump Drive' : '12V Peltier Heater Drive';
+      labSim.y = 0.2; labSim.intErr = 0; labSim.histSp = []; labSim.histY = []; labSim.histU = [];
+    }
+
+    function setLabPlayMode(mode) {
+      state.labPlayMode = mode;
+      document.getElementById('labManualPanel').classList.toggle('hidden', mode !== 'manual');
+      document.getElementById('labAutoPanel').classList.toggle('hidden', mode !== 'auto');
+      ['manual', 'auto'].forEach(m => {
+        const btn = document.getElementById(`playMode-${m}`);
+        btn.className = m === mode
+          ? 'flex-1 py-2 rounded-xl text-xs font-bold border border-cyan-500 bg-cyan-500/20 text-cyan-400 transition'
+          : 'flex-1 py-2 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-500 transition';
+      });
+    }
+
+    function toggleSolenoid() {
+      state.solenoidOpen = !state.solenoidOpen;
+      document.getElementById('solenoidBtn').textContent = state.solenoidOpen ? 'Solenoid Valve: OPEN (Venting)' : 'Solenoid Valve: CLOSED';
+      playSfx(state.solenoidOpen ? 320 : 480, 0.06);
+    }
+
+    function startManualChallenge() {
+      state.manualChallengeActive = true;
+      state.manualTimer = 15;
+      state.manualInBandTicks = 0;
+      state.manualTotalTicks = 0;
+      playSfx(600, 0.08);
+      showToast('🕹️ Hold output at 1.20 ± 0.12 for 15 seconds!');
+    }
+
+    function injectLabDisturbance() {
+      labSim.dist = -0.65;
+      playSfx(260, 0.12, 'sawtooth');
+      showToast('💨 Disturbance injected! Watch the controller reject it.');
+    }
+
+    function stepLabSim(dt) {
+      labSim.t += dt;
+      labSim.dist *= Math.exp(-dt * 0.5);
+      const isP = state.labRig === 'pressure';
+      const tau = isP ? 2.2 : 5.5;
+      let sp = 1.2;
+
+      if (state.labPlayMode === 'auto') {
+        const wave = document.getElementById('labWaveSelect').value;
+        if (wave === 'square') sp = Math.sin(labSim.t * 0.45) >= 0 ? 1.5 : 0.5;
+        else if (wave === 'sine') sp = 1.0 + 0.5 * Math.sin(labSim.t * 0.5);
+      }
+
+      const err = sp - labSim.y;
+      let uPct = 0;
+
+      if (state.labPlayMode === 'manual') {
+        uPct = parseFloat(document.getElementById('manualDriveSlider').value);
+        document.getElementById('manualDriveDisp').textContent = `${uPct}%`;
+        const vent = state.solenoidOpen ? 0.55 : 0;
+        const dy = ((uPct / 100) * 2.1 - labSim.y - vent + labSim.dist) / tau;
+        labSim.y = Math.max(0, Math.min(2.1, labSim.y + dy * dt));
+
+        if (state.manualChallengeActive) {
+          state.manualTimer -= dt;
+          state.manualTotalTicks++;
+          if (Math.abs(labSim.y - 1.2) <= 0.12) state.manualInBandTicks++;
+          const score = Math.round((state.manualInBandTicks / Math.max(1, state.manualTotalTicks)) * 100);
+          document.getElementById('manualChallengeStatus').textContent = `⏱️ ${Math.max(0, state.manualTimer).toFixed(1)}s left | Stability Score: ${score}%`;
+          if (state.manualTimer <= 0) {
+            state.manualChallengeActive = false;
+            unlockAchievement('manual_try');
+            document.getElementById('manualChallengeStatus').textContent = `✅ Challenge Finished! Final Accuracy: ${score}%`;
+          }
+        }
+      } else {
+        const kp = parseFloat(document.getElementById('labKpSlider').value) * 0.08;
+        const ki = parseFloat(document.getElementById('labKiSlider').value) * 0.08;
+        const kd = parseFloat(document.getElementById('labKdSlider').value) * 0.05;
+        document.getElementById('labKpDisp').textContent = document.getElementById('labKpSlider').value;
+        document.getElementById('labKiDisp').textContent = parseFloat(document.getElementById('labKiSlider').value).toFixed(1);
+        document.getElementById('labKdDisp').textContent = parseFloat(document.getElementById('labKdSlider').value).toFixed(1);
+
+        labSim.intErr = Math.max(-5, Math.min(5, labSim.intErr + err * dt));
+        const dErr = (err - labSim.prevErr) / Math.max(0.001, dt);
+        labSim.prevErr = err;
+        const uNorm = Math.max(0, Math.min(1, kp * err + ki * labSim.intErr + kd * dErr));
+        uPct = uNorm * 100;
+        const dy = (uNorm * 2.1 - labSim.y + labSim.dist) / tau;
+        labSim.y = Math.max(0, Math.min(2.1, labSim.y + dy * dt));
+      }
+
+      document.getElementById('labSpReadout').textContent = sp.toFixed(2);
+      document.getElementById('labYReadout').textContent = labSim.y.toFixed(2);
+      document.getElementById('labErrReadout').textContent = err.toFixed(2);
+      document.getElementById('labUReadout').textContent = `${uPct.toFixed(0)}%`;
+
+      labSim.histSp.push(sp);
+      labSim.histY.push(labSim.y);
+      labSim.histU.push((uPct / 100) * 2.0);
+      if (labSim.histSp.length > 220) { labSim.histSp.shift(); labSim.histY.shift(); labSim.histU.shift(); }
+
+      const pct = Math.max(0, Math.min(100, (labSim.y / 2.0) * 100));
+      document.getElementById('rigVisualBox').innerHTML = isP
+        ? `<svg viewBox="0 0 100 100" class="w-24 h-24"><rect x="20" y="15" width="60" height="70" rx="12" fill="#0f172a" stroke="#06b6d4" stroke-width="3"/><rect x="24" y="${81 - pct * 0.62}" width="52" height="${pct * 0.62}" rx="6" fill="#10b981" opacity="0.75"/><text x="50" y="55" fill="#fff" font-size="11" font-family="JetBrains Mono" text-anchor="middle">${labSim.y.toFixed(2)}</text></svg>`
+        : `<svg viewBox="0 0 100 100" class="w-24 h-24"><rect x="35" y="12" width="30" height="65" rx="15" fill="#0f172a" stroke="#f59e0b" stroke-width="3"/><circle cx="50" cy="76" r="16" fill="#ef4444"/><rect x="43" y="${70 - pct * 0.52}" width="14" height="${pct * 0.52}" fill="#f97316"/></svg>`;
+    }
+
+    // =========================================================
+    // 7. PWM EXPERIMENT SIMULATOR & NE555 EXPLORER
+    // =========================================================
+    function setPwmMode(mode) {
+      state.pwmMode = mode;
+      ['ne555', 'comparator'].forEach(m => {
+        const b = document.getElementById(`pwmMode-${m}`);
+        if (!b) return;
+        b.className = m === mode
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold border border-fuchsia-500 bg-fuchsia-500/20 text-fuchsia-400 transition'
+          : 'px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-500 transition';
+      });
+      document.getElementById('pwmLegendCarrier').textContent = mode === 'ne555'
+        ? '━━ Cap Voltage Vc (1/3–2/3 VCC)'
+        : '━━ Triangle Carrier vs Vcontrol';
+    }
+
+    function setPwmLoad(load) {
+      state.pwmLoad = load;
+      ['motor', 'led', 'heater'].forEach(l => {
+        const b = document.getElementById(`pwmLoad-${l}`);
+        if (!b) return;
+        b.className = l === load
+          ? 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border border-cyan-500 bg-cyan-500/20 text-cyan-400 transition'
+          : 'flex-1 py-1.5 px-2 rounded-lg text-xs font-bold border border-slate-300 dark:border-slate-700 text-slate-500 transition';
+      });
+    }
+
+    function inspect555Pin(num, award = true) {
+      const p = NE555_PINS[num];
+      if (!p) return;
+      document.getElementById('pin555Title').textContent = p.title;
+      document.getElementById('pin555Desc').textContent = state.lang === 'ar' ? p.ar : p.en;
+      if (award) {
+        playSfx(580, 0.06);
+        unlockAchievement('ic555_pro');
+      }
+    }
+
+    function updatePwmTheoryText() {
+      const el = document.getElementById('pwmExplainPara');
+      if (!el) return;
+      if (state.lang === 'ar') {
+        el.textContent = state.mode === 'simple'
+          ? 'فكرة الـ PWM ببساطة زي مفتاح النور لما تفتحه وتقفله بسرعة جنونية: لو سايبه شغال 75% من الوقت ومقفول 25%، الموتور بيلف بـ 75% من سرعته من غير ما نسخن مقاومة ونضيع كهربا!'
+          : 'يعتمد تعديل عرض النبضة (PWM) على التحكم في نسبة التشغيل (Duty Cycle) لموجة مربعة ثابتة التردد، مما يتحكم في القيمة المتوسطة للجهد Vavg = D·VCC بكفاءة تبديل تتجاوز 90%.';
+      } else {
+        el.textContent = state.mode === 'simple'
+          ? 'PWM is like flipping a light switch super fast: if it stays ON 75% of the time and OFF 25%, your motor feels 75% of full voltage with almost zero heat wasted!'
+          : 'Pulse-Width Modulation (PWM) controls average power delivered to a load by varying the duty cycle D = Ton/T of a fixed-frequency rectangular waveform, yielding Vavg = D·VCC.';
+      }
+    }
+
+    function newPwmChallenge() {
+      const vcc = parseFloat(document.getElementById('pwmVccSlider').value);
+      const randDuty = 20 + Math.floor(Math.random() * 65);
+      state.pwmTargetV = +(vcc * (randDuty / 100)).toFixed(2);
+      state.pwmLockTicks = 0;
+      document.getElementById('pwmMissionText').textContent = state.lang === 'ar'
+        ? `اضبط الـ Duty Cycle لتثبيت الجهد المتوسط Vavg = ${state.pwmTargetV.toFixed(2)} V (±0.20 V)!`
+        : `Tune Duty Cycle to lock Average Voltage Vavg = ${state.pwmTargetV.toFixed(2)} V (±0.20 V)!`;
+      playSfx(620, 0.08);
+    }
+
+    function togglePwmAudio() {
+      state.pwmAudioOn = !state.pwmAudioOn;
+      document.getElementById('pwmAudioBtn').textContent = state.pwmAudioOn ? '🔊 Hear PWM Tone: ON' : '🔊 Hear PWM Tone: OFF';
+      if (state.pwmAudioOn) {
+        try {
+          const ctx = getAudioCtx();
+          pwmOsc = ctx.createOscillator();
+          pwmGain = ctx.createGain();
+          pwmOsc.type = 'square';
+          pwmGain.gain.setValueAtTime(0.025, ctx.currentTime);
+          pwmOsc.connect(pwmGain);
+          pwmGain.connect(ctx.destination);
+          pwmOsc.start();
+        } catch (e) {}
+      } else if (pwmOsc) {
+        try { pwmOsc.stop(); pwmOsc.disconnect(); } catch (e) {}
+        pwmOsc = null;
+      }
+    }
+
+    function stepPwmSim(dt) {
+      const duty = parseFloat(document.getElementById('pwmDutySlider').value);
+      const freq = parseFloat(document.getElementById('pwmFreqSlider').value);
+      const vcc = parseFloat(document.getElementById('pwmVccSlider').value);
+      const d = duty / 100;
+      const vavg = d * vcc;
+      const periodMs = 1000 / freq;
+
+      document.getElementById('pwmDutyDisp').textContent = `${duty}%`;
+      document.getElementById('pwmFreqDisp').textContent = `${freq} Hz`;
+      document.getElementById('pwmVccDisp').textContent = `${vcc.toFixed(1)} V`;
+      document.getElementById('pwmPeriodDisp').textContent = `T = ${periodMs.toFixed(2)} ms`;
+      document.getElementById('pwmTonDisp').textContent = `${(periodMs * d).toFixed(2)} ms`;
+      document.getElementById('pwmToffDisp').textContent = `${(periodMs * (1 - d)).toFixed(2)} ms`;
+      document.getElementById('pwmVavgMetric').textContent = `Vavg: ${vavg.toFixed(2)} V`;
+
+      if (state.pwmAudioOn && pwmOsc && audioCtx) {
+        pwmOsc.frequency.setTargetAtTime(Math.min(1800, 120 + freq * 0.25), audioCtx.currentTime, 0.03);
+      }
+
+      if (Math.abs(vavg - state.pwmTargetV) <= 0.22) {
+        state.pwmLockTicks = Math.min(60, state.pwmLockTicks + 1);
+        if (state.pwmLockTicks === 60) unlockAchievement('pwm_master');
+      } else {
+        state.pwmLockTicks = Math.max(0, state.pwmLockTicks - 2);
+      }
+      document.getElementById('pwmLockBar').style.width = `${Math.round((state.pwmLockTicks / 60) * 100)}%`;
+
+      state.pwmPhase = (state.pwmPhase + dt * 1.4) % 1;
+      state.pwmAngle = (state.pwmAngle + dt * (60 + d * 780)) % 360;
+      const loadBox = document.getElementById('pwmLoadVisual');
+      if (state.pwmLoad === 'motor') {
+        const rpm = Math.round(d * vcc * 250);
+        document.getElementById('pwmLoadTitle').textContent = `${vcc}V DC Motor`;
+        document.getElementById('pwmLoadMetric').textContent = `${rpm} RPM`;
+        loadBox.innerHTML = `<svg viewBox="0 0 100 100" class="w-20 h-20"><circle cx="50" cy="50" r="40" fill="#0f172a" stroke="#06b6d4" stroke-width="3"/><g transform="rotate(${state.pwmAngle.toFixed(1)} 50 50)"><rect x="44" y="16" width="12" height="68" rx="6" fill="#38bdf8"/><rect x="16" y="44" width="68" height="12" rx="6" fill="#10b981"/></g><circle cx="50" cy="50" r="9" fill="#f8fafc"/></svg>`;
+      } else if (state.pwmLoad === 'led') {
+        document.getElementById('pwmLoadTitle').textContent = 'High-Power LED';
+        document.getElementById('pwmLoadMetric').textContent = `${duty}% Lux`;
+        loadBox.innerHTML = `<svg viewBox="0 0 100 100" class="w-20 h-20"><circle cx="50" cy="46" r="${16 + d * 24}" fill="#e879f9" opacity="${(0.15 + d * 0.65).toFixed(2)}"/><path d="M34 54 A16 16 0 1 1 66 54 L66 68 L34 68 Z" fill="#f0abfc" opacity="${(0.25 + d * 0.75).toFixed(2)}" stroke="#f8fafc" stroke-width="2"/><line x1="42" y1="68" x2="42" y2="88" stroke="#94a3b8" stroke-width="3"/><line x1="58" y1="68" x2="58" y2="88" stroke="#94a3b8" stroke-width="3"/></svg>`;
+      } else {
+        const tempC = (24 + d * vcc * 3.2).toFixed(1);
+        document.getElementById('pwmLoadTitle').textContent = 'Peltier Heater';
+        document.getElementById('pwmLoadMetric').textContent = `${tempC} °C`;
+        loadBox.innerHTML = `<svg viewBox="0 0 100 100" class="w-20 h-20"><rect x="16" y="24" width="68" height="52" rx="10" fill="#1e293b" stroke="#f97316" stroke-width="2.5"/><path d="M26 50 Q34 32 42 50 T58 50 T74 50" fill="none" stroke="#ef4444" stroke-width="5" opacity="${(0.25 + d * 0.75).toFixed(2)}"/></svg>`;
+      }
+
+      drawPwmScope(d);
+    }
+
+    function drawPwmScope(d) {
+      const c = document.getElementById('pwmScopeCanvas');
+      if (!c || c.width === 0 || c.height === 0) return;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      const cycles = 3.5;
+      const midY = c.height * 0.44;
+      const topH = c.height * 0.34;
+      const botBase = c.height * 0.90;
+      const botH = c.height * 0.36;
+
+      ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, c.height * 0.49);
+      ctx.lineTo(c.width, c.height * 0.49);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let x = 0; x < c.width; x++) {
+        const cyc = ((x / c.width) * cycles + state.pwmPhase) % 1;
+        const val = state.pwmMode === 'ne555'
+          ? (cyc < d ? (0.33 + 0.34 * (cyc / Math.max(0.05, d))) : (0.67 - 0.34 * ((cyc - d) / Math.max(0.05, 1 - d))))
+          : (cyc < 0.5 ? (cyc * 2) : (2 - cyc * 2));
+        const y = midY - val * topH;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      if (state.pwmMode === 'comparator') {
+        const yRef = midY - d * topH;
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.moveTo(0, yRef);
+        ctx.lineTo(c.width, yRef);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.strokeStyle = '#e879f9';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let x = 0; x < c.width; x++) {
+        const cyc = ((x / c.width) * cycles + state.pwmPhase) % 1;
+        const high = state.pwmMode === 'ne555' ? (cyc < d) : ((cyc < 0.5 ? cyc * 2 : 2 - cyc * 2) < d);
+        const y = high ? (botBase - botH) : botBase;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const yAvg = botBase - d * botH;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, yAvg);
+      ctx.lineTo(c.width, yAvg);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // =========================================================
+    // 8. PID FINAL PROJECT DIGITAL TWIN & VIRTUAL DMM
+    // =========================================================
+    const pidSim = {
+      vfb: 0, intE: 0, prevE: 0, kick: 0,
+      nodes: { Vref: 4.84, e: 0, UP: 0, UI: 0, UD: 0, u: 0, Vfb: 0 },
+      histRef: [], histFb: [], histU: [], zeroLockTicks: 0
+    };
+
+    const DMM_NOTES = {
+      Vref: 'Red Probe → IC 1 Pin 6 | Black Probe → Common GND',
+      e: 'Red Probe → IC 2 Pin 6 (Subtractor) | Black Probe → GND',
+      UP: 'Red Probe → IC 3 Pin 6 (Proportional) | Black Probe → GND',
+      UI: 'Red Probe → IC 4 Pin 6 (Integral) | Black Probe → GND',
+      UD: 'Red Probe → IC 7 Pin 6 (Derivative) | Black Probe → GND',
+      u: 'Red Probe → IC 5 Pin 6 (Summing) | Black Probe → GND',
+      Vfb: 'Red Probe → IC 6 Pin 6 (Plant Output) | Black Probe → GND'
+    };
+
+    function probeNode(node) {
+      state.probedNode = node;
+      document.getElementById('dmmNodeLabel').textContent = `NODE: ${node}`;
+      document.getElementById('dmmPinNote').textContent = DMM_NOTES[node] || '';
+      playSfx(620, 0.05);
+      unlockAchievement('dmm_probe');
+    }
+
+    function toggleBranch(branch) {
+      if (branch === 'I') {
+        state.iConnected = !state.iConnected;
+        document.getElementById('toggleIBtn').textContent = state.iConnected ? '🔌 I-Branch: CONNECTED' : '🔌 I-Branch: OPEN (PD Mode)';
+        document.getElementById('svgIBranchWire').setAttribute('stroke-dasharray', state.iConnected ? '' : '4 6');
+        document.getElementById('svgIC4Box').setAttribute('opacity', state.iConnected ? '1' : '0.35');
+        if (!state.iConnected) unlockAchievement('mission_pd');
+      } else {
+        state.dConnected = !state.dConnected;
+        document.getElementById('toggleDBtn').textContent = state.dConnected ? '🔌 D-Branch: CONNECTED' : '🔌 D-Branch: OPEN (PI Mode)';
+        document.getElementById('svgDBranchWire').setAttribute('stroke-dasharray', state.dConnected ? '' : '4 6');
+        document.getElementById('svgIC7Box').setAttribute('opacity', state.dConnected ? '1' : '0.35');
+      }
+      playSfx(420, 0.07);
+    }
+
+    function applyPidPreset(preset) {
+      if (preset === 'nouran') {
+        document.getElementById('pidVrefSlider').value = 4.84;
+        document.getElementById('pidKpSlider').value = 10;
+        document.getElementById('pidKiSlider').value = 1;
+        document.getElementById('pidKdSlider').value = 0.1;
+        if (!state.iConnected) toggleBranch('I');
+        if (!state.dConnected) toggleBranch('D');
+      } else if (preset === 'whiteboard') {
+        document.getElementById('pidVrefSlider').value = 5.0;
+        document.getElementById('pidKpSlider').value = 19;
+        document.getElementById('pidKiSlider').value = 40;
+        document.getElementById('pidKdSlider').value = 0;
+        if (!state.iConnected) toggleBranch('I');
+        unlockAchievement('mission_wb');
+      } else if (preset === 'tau3') {
+        document.getElementById('pidVrefSlider').value = 5.0;
+        document.getElementById('pidKpSlider').value = 2.3;
+        document.getElementById('pidKiSlider').value = 0;
+        document.getElementById('pidKdSlider').value = 0;
+        if (state.iConnected) toggleBranch('I');
+        unlockAchievement('mission_tau3');
+      }
+      resetPidSim();
+    }
+
+    function loadTrial(vref, withI) {
+      document.getElementById('pidVrefSlider').value = vref;
+      document.getElementById('pidKpSlider').value = 10;
+      document.getElementById('pidKiSlider').value = 1;
+      document.getElementById('pidKdSlider').value = 0.1;
+      if (state.iConnected !== withI) toggleBranch('I');
+      resetPidSim();
+      showToast(`⚡ Loaded Trial: Vref = ${vref}V (${withI ? 'Full PID' : 'PD Mode'})`);
+    }
+
+    function injectPidKick() {
+      pidSim.kick = -2.0;
+      playSfx(240, 0.1, 'sawtooth');
+    }
+
+    function resetPidSim() {
+      pidSim.vfb = 0; pidSim.intE = 0; pidSim.prevE = 0; pidSim.kick = 0;
+      pidSim.histRef = []; pidSim.histFb = []; pidSim.histU = [];
+    }
+
+    function stepPidSim(dt) {
+      const vref = parseFloat(document.getElementById('pidVrefSlider').value);
+      const kp = parseFloat(document.getElementById('pidKpSlider').value);
+      const ki = parseFloat(document.getElementById('pidKiSlider').value);
+      const kd = parseFloat(document.getElementById('pidKdSlider').value);
+
+      document.getElementById('pidVrefDisp').textContent = `${vref.toFixed(2)} V`;
+      document.getElementById('pidKpDisp').textContent = `${kp.toFixed(1)} (Rf=${(kp * 10).toFixed(0)}kΩ)`;
+      document.getElementById('pidKiDisp').textContent = `${ki.toFixed(1)} s⁻¹`;
+      document.getElementById('pidKdDisp').textContent = `${kd.toFixed(2)} s`;
+
+      pidSim.kick *= Math.exp(-dt * 1.5);
+      const e = vref - pidSim.vfb;
+      const up = Math.max(-8.89, Math.min(11.82, -kp * e));
+
+      if (state.iConnected) pidSim.intE = Math.max(-10, Math.min(10, pidSim.intE + ki * e * dt));
+      const ui = state.iConnected ? Math.max(-8.89, Math.min(11.82, -pidSim.intE)) : 1.16;
+
+      const de = (e - pidSim.prevE) / Math.max(0.005, dt);
+      pidSim.prevE = e;
+      const ud = state.dConnected ? Math.max(-8.89, Math.min(11.82, -kd * de * 0.25)) : 0;
+
+      const sumIn = up + (state.iConnected ? ui : 0) + (state.dConnected ? ud : 0);
+      const u = Math.max(-8.89, Math.min(11.82, -sumIn));
+
+      // RC Plant: tau = 10s (accelerated 4x visually for smooth classroom demo)
+      const dv = (u - pidSim.vfb + pidSim.kick) / 2.5;
+      pidSim.vfb = Math.max(-8.89, Math.min(11.82, pidSim.vfb + dv * dt));
+
+      pidSim.nodes = { Vref: vref, e, UP: up, UI: ui, UD: ud, u, Vfb: pidSim.vfb };
+      const probedVal = pidSim.nodes[state.probedNode] ?? 0;
+      document.getElementById('dmmValue').textContent = `${probedVal >= 0 ? '' : '-'}${Math.abs(probedVal).toFixed(2)} V`;
+
+      document.getElementById('pidStatVfb').textContent = `${pidSim.vfb.toFixed(2)} V`;
+      document.getElementById('pidStatErr').textContent = `${e.toFixed(2)} V`;
+      document.getElementById('pidStatUpUi').textContent = `${up.toFixed(1)} / ${ui.toFixed(1)}`;
+      document.getElementById('pidStatU').textContent = `${u.toFixed(2)} V`;
+
+      if (state.iConnected && Math.abs(e) < 0.04) {
+        pidSim.zeroLockTicks++;
+        if (pidSim.zeroLockTicks === 50) unlockAchievement('mission_zero');
+      } else {
+        pidSim.zeroLockTicks = 0;
+      }
+
+      pidSim.histRef.push(vref);
+      pidSim.histFb.push(pidSim.vfb);
+      pidSim.histU.push(u);
+      if (pidSim.histRef.length > 220) { pidSim.histRef.shift(); pidSim.histFb.shift(); pidSim.histU.shift(); }
+    }
+
+    function renderPidMissions() {
+      const missions = [
+        { id: 'mission_zero', en: '🎯 Achieve Zero Steady-State Error (|e| < 0.04V)', ar: '🎯 حقّق تصفير الخطأ المستقر (|e| < 0.04V)' },
+        { id: 'mission_wb', en: '📋 Load Whiteboard PI Design (Kp=19, Ki=40)', ar: '📋 جرّب تصميم مسألة السبورة (Kp=19, Ki=40)' },
+        { id: 'mission_tau3', en: '⏱️ Speed up RC Plant to τ=3s (Kp=2.33)', ar: '⏱️ سرّع الـ RC Plant إلى τ=3s (Kp=2.33)' },
+        { id: 'mission_pd', en: '🔌 Disconnect I-Branch to compare PD vs PID', ar: '🔌 افصل فرع الـ I لمقارنة الـ PD والـ PID' }
+      ];
+      document.getElementById('pidMissionsList').innerHTML = missions.map(m => {
+        const done = state.achievements.has(m.id);
+        return `<div class="text-[11px] flex items-center justify-between px-2.5 py-1.5 rounded-lg ${done ? 'bg-emerald-500/15 text-emerald-400 font-bold' : 'bg-slate-100 dark:bg-slate-800/70 text-slate-500'}"><span>${state.lang === 'ar' ? m.ar : m.en}</span><span>${done ? '✅' : '⬜'}</span></div>`;
+      }).join('');
+    }
+
+    function renderProofs() {
+      const key = `${state.lang}_${state.mode === 'simple' ? 's' : 'a'}`;
+      document.getElementById('proofsGrid').innerHTML = STAGE_PROOFS.map(p => `
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800 space-y-2">
+          <div class="font-bold text-sm text-cyan-500">${p.title}</div>
+          <div class="font-mono text-xs px-2 py-1 rounded bg-slate-200/70 dark:bg-slate-800 text-amber-500">${p.eq}</div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${p[key]}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // 9. CALCULATORS & LM741 PINOUT
+    // =========================================================
+    function runDesignCalc() {
+      const tau = Math.max(0.1, parseFloat(document.getElementById('calcTau').value) || 10);
+      const zeta = Math.max(0.05, parseFloat(document.getElementById('calcZeta').value) || 0.5);
+      const wn = Math.max(0.1, parseFloat(document.getElementById('calcWn').value) || 2);
+      const kp = tau * 2 * zeta * wn - 1;
+      const ki = tau * wn * wn;
+      const ti = kp / ki;
+      document.getElementById('designCalcOut').innerHTML = `
+        <div class="text-slate-400">Char. Eq: s² + ${ (2 * zeta * wn).toFixed(2) }s + ${ (wn * wn).toFixed(2) } = 0</div>
+        <div><strong>Kp</strong> = τ(2ζωn) − 1 = <span class="text-amber-300 text-sm">${kp.toFixed(2)}</span></div>
+        <div><strong>Ki</strong> = τ·ωn² = <span class="text-cyan-300 text-sm">${ki.toFixed(2)} s⁻¹</span></div>
+        <div><strong>Ti</strong> = Kp / Ki = <span class="text-emerald-300 text-sm">${ti.toFixed(4)} s</span></div>
+      `;
+    }
+
+    function runCompCalc() {
+      const rin = Math.max(0.1, parseFloat(document.getElementById('cRin').value) || 10);
+      const rf = Math.max(0, parseFloat(document.getElementById('cRf').value) || 100);
+      const ri = Math.max(0.1, parseFloat(document.getElementById('cRI').value) || 100);
+      const ci = Math.max(0.01, parseFloat(document.getElementById('cCI').value) || 10);
+      const rd = Math.max(0, parseFloat(document.getElementById('cRD').value) || 100);
+      const cd = Math.max(0, parseFloat(document.getElementById('cCD').value) || 1);
+      const kp = rf / rin;
+      const ki = 1 / ((ri * 1e3) * (ci * 1e-6));
+      const kd = (rd * 1e3) * (cd * 1e-6);
+      document.getElementById('compCalcOut').innerHTML = `
+        <div><strong>Kp</strong> = Rf / Rin = <span class="text-amber-300 text-sm">${kp.toFixed(2)}</span></div>
+        <div><strong>Ki</strong> = 1 / (RI · CI) = <span class="text-emerald-300 text-sm">${ki.toFixed(3)} s⁻¹</span></div>
+        <div><strong>Kd</strong> = RD · CD = <span class="text-fuchsia-300 text-sm">${kd.toFixed(3)} s</span></div>
+        <div class="text-slate-400 pt-1">Gc(s) = ${kp.toFixed(2)} + ${ki.toFixed(2)}/s + ${kd.toFixed(2)}s</div>
+      `;
+    }
+
+    function inspectPin(num) {
+      const p = LM741_PINS[num];
+      if (!p) return;
+      document.getElementById('pin741Title').textContent = p.title;
+      document.getElementById('pin741Desc').textContent = state.lang === 'ar' ? p.ar : p.en;
+      playSfx(520, 0.05);
+    }
+
+    // =========================================================
+    // 10. Q&A BANK, QUIZ ARENA & DOCUMENTS
+    // =========================================================
+    function setQaFilter(flt) {
+      state.qaFilter = flt;
+      document.querySelectorAll('.qa-flt-btn').forEach(b => {
+        const active = b.getAttribute('data-flt') === flt;
+        b.className = active
+          ? 'qa-flt-btn px-2.5 py-1 rounded-lg border border-cyan-500 bg-cyan-500/20 text-cyan-400 font-bold'
+          : 'qa-flt-btn px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-500 font-semibold';
+      });
+      renderQA();
+    }
+
+    function renderQA() {
+      const qTerm = (document.getElementById('qaSearchInput').value || '').toLowerCase();
+      const filtered = QA_BANK.filter(item => {
+        const catOk = state.qaFilter === 'all' || item.cat === state.qaFilter;
+        const txt = `${item.q_en} ${item.q_ar} ${item.s_en} ${item.a_en} ${item.s_ar} ${item.a_ar}`.toLowerCase();
+        return catOk && txt.includes(qTerm);
+      });
+      const ansKey = `${state.mode === 'simple' ? 's' : 'a'}_${state.lang}`;
+      document.getElementById('qaListContainer').innerHTML = filtered.map(item => `
+        <details class="group p-3.5 rounded-xl bg-slate-50 dark:bg-[#0b1120] border border-slate-200 dark:border-slate-800">
+          <summary class="cursor-pointer font-bold text-xs sm:text-sm list-none flex items-center justify-between gap-2">
+            <span>${state.lang === 'ar' ? item.q_ar : item.q_en}</span>
+            <span class="text-cyan-500 text-xs uppercase font-mono">${item.cat}</span>
+          </summary>
+          <p class="mt-2 pt-2 border-t border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${item[ansKey]}</p>
+        </details>
+      `).join('') || '<div class="text-xs text-slate-400 p-4 text-center">No matching questions found.</div>';
+    }
+
+    function renderQuiz() {
+      const box = document.getElementById('quizCard');
+      document.getElementById('quizStats').textContent = `${state.quizScore} / ${QUIZ_QUESTIONS.length} • 🔥 ${state.quizStreak}`;
+      if (state.quizIdx >= QUIZ_QUESTIONS.length) {
+        if (state.quizScore >= 8) unlockAchievement('quiz_ace');
+        box.innerHTML = `
+          <div class="p-5 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-center space-y-3">
+            <div class="text-3xl">🏆</div>
+            <div class="font-extrabold text-lg">Boss Battle Complete!</div>
+            <div class="font-mono text-emerald-400 font-bold">Final Score: ${state.quizScore} / ${QUIZ_QUESTIONS.length}</div>
+            <button onclick="restartQuiz()" class="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-bold text-xs">Play Again</button>
+          </div>`;
+        return;
+      }
+      const q = QUIZ_QUESTIONS[state.quizIdx];
+      box.innerHTML = `
+        <div class="text-xs font-mono text-slate-400">Question ${state.quizIdx + 1} of ${QUIZ_QUESTIONS.length}</div>
+        <div class="font-bold text-sm sm:text-base">${q.q}</div>
+        <div class="space-y-2">
+          ${q.opts.map((opt, idx) => `<button onclick="answerQuiz(${idx})" id="qOpt-${idx}" class="w-full text-start px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:border-cyan-400 text-xs sm:text-sm font-semibold transition">${opt}</button>`).join('')}
+        </div>
+        <div id="quizFeedback" class="text-xs font-bold min-h-[18px]"></div>
+      `;
+    }
+
+    function answer
